@@ -200,20 +200,28 @@ def _step_times(
     seconds: float,
     slow_step: int | None = None,
 ) -> list[float]:
-    """When each step starts, over seconds of running. slow_step: the index
-    of one step that takes 0.35 s."""
-    times = []
+    """When each step starts, over seconds of simulated time. slow_step: the
+    index of one step that takes 0.35 s."""
+    clock = [0.0]
+    times: list[float] = []
+
+    def wait(timeout: float | None = None) -> bool:
+        if timeout is not None and timeout > 0:
+            clock[0] += timeout
+        if clock[0] >= seconds:
+            bot.stop()
+            return True
+        return bot._stop_event.is_set()
 
     def step(state: State) -> None:
-        times.append(time.monotonic())
+        times.append(clock[0])
         if len(times) - 1 == slow_step:
-            time.sleep(0.35)
+            clock[0] += 0.35
 
+    monkeypatch.setattr(bot_module.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(bot._stop_event, "wait", wait)
     monkeypatch.setattr(bot, "step", step)
-    thread = run_in_thread(bot)
-    time.sleep(seconds)
-    bot.stop()
-    thread.join(timeout=2)
+    bot.run()
     return times
 
 
