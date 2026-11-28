@@ -1,5 +1,6 @@
 import math
 import os
+from collections.abc import Iterable
 
 import numpy as np
 
@@ -50,14 +51,14 @@ def battle_frame(**overrides: str) -> np.ndarray:
 class Clock:
     """A clock the test moves on by hand."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.now = 0.0
 
-    def __call__(self):
+    def __call__(self) -> float:
         return self.now
 
 
-def reader_and_clock():
+def reader_and_clock() -> tuple[TowerHPReader, Clock]:
     clock = Clock()
     return TowerHPReader(clock=clock), clock
 
@@ -66,14 +67,14 @@ def hps(towers: Towers) -> dict[str, float]:
     return {name: tower.hp for name, tower in towers.items()}
 
 
-def test_reads_every_towers_hp():
+def test_reads_every_towers_hp() -> None:
     reader, clock = reader_and_clock()
     reader.run(battle_frame())
     clock.now = RUBBLE_SECONDS  # long enough for the rubble to count
     assert hps(reader.run(battle_frame())) == BATTLE
 
 
-def test_levels_stay_unknown_without_full_princess_towers():
+def test_levels_stay_unknown_without_full_princess_towers() -> None:
     # This frame's princess towers are all hit already. The enemy's left
     # one shows 2030, a level 6 tower's full HP, but its right one doesn't.
     reader, _ = reader_and_clock()
@@ -82,7 +83,7 @@ def test_levels_stay_unknown_without_full_princess_towers():
     assert towers.enemy_king.hp == UNKNOWN_HP
 
 
-def full_at_start(reader):
+def full_at_start(reader: TowerHPReader) -> Towers:
     """Show both enemy princess towers at 2030 (level 6's full HP) first,
     then the battle frame: each twice, as a reading is only taken once the
     next backs it up."""
@@ -93,7 +94,7 @@ def full_at_start(reader):
     return reader.run(battle_frame())
 
 
-def test_full_princess_towers_give_their_sides_level():
+def test_full_princess_towers_give_their_sides_level() -> None:
     reader, _ = reader_and_clock()
     towers = full_at_start(reader)
     for name in ("left_enemy_princess", "right_enemy_princess", "enemy_king"):
@@ -107,7 +108,7 @@ def test_full_princess_towers_give_their_sides_level():
     assert towers.ally_king.hp == 3803
 
 
-def test_level_comes_only_from_first_readings():
+def test_level_comes_only_from_first_readings() -> None:
     reader, _ = reader_and_clock()
     reader.run(battle_frame())  # 2030 and 1145 first
     reader.run(battle_frame())
@@ -115,19 +116,19 @@ def test_level_comes_only_from_first_readings():
     assert reader.run(image).enemy_king.level == UNKNOWN_LEVEL
 
 
-def test_reset_forgets_levels():
+def test_reset_forgets_levels() -> None:
     reader, _ = reader_and_clock()
     full_at_start(reader)
     reader.reset()
     assert reader.run(battle_frame()).enemy_king.level == UNKNOWN_LEVEL
 
 
-def test_unknown_until_first_reading():
+def test_unknown_until_first_reading() -> None:
     reader, _ = reader_and_clock()
     assert all(math.isinf(hp) for hp in hps(reader.latest()).values())
 
 
-def test_rubble_counts_only_after_a_while():
+def test_rubble_counts_only_after_a_while() -> None:
     # A missing bar might be a pop-up passing over; rubble stays missing.
     reader, clock = reader_and_clock()
     for t in np.arange(0, RUBBLE_SECONDS, 0.1):
@@ -138,7 +139,7 @@ def test_rubble_counts_only_after_a_while():
     assert reader.run(battle_frame()).left_ally_princess.hp == 0
 
 
-def test_many_frames_dont_make_rubble_sooner():
+def test_many_frames_dont_make_rubble_sooner() -> None:
     # However fast frames come, rubble takes RUBBLE_SECONDS.
     reader, clock = reader_and_clock()
     clock.now = 10.0
@@ -147,7 +148,7 @@ def test_many_frames_dont_make_rubble_sooner():
     assert towers.left_ally_princess.hp == UNKNOWN_HP
 
 
-def test_a_bar_seen_again_restarts_the_wait():
+def test_a_bar_seen_again_restarts_the_wait() -> None:
     reader, clock = reader_and_clock()
     reader.run(battle_frame())  # rubble from t = 0
     clock.now = RUBBLE_SECONDS - 0.1
@@ -161,7 +162,7 @@ def test_a_bar_seen_again_restarts_the_wait():
     assert reader.run(battle_frame()).left_ally_princess.hp == 0
 
 
-def test_destroyed_tower_stays_destroyed():
+def test_destroyed_tower_stays_destroyed() -> None:
     reader, clock = reader_and_clock()
     reader.run(battle_frame())
     clock.now = RUBBLE_SECONDS
@@ -172,7 +173,7 @@ def test_destroyed_tower_stays_destroyed():
     assert reader.run(image).left_ally_princess.hp == 0
 
 
-def test_covered_number_keeps_the_previous_reading():
+def test_covered_number_keeps_the_previous_reading() -> None:
     # "Not enough elixir" covers the number, but the bar's still there.
     reader, clock = reader_and_clock()
     reader.run(battle_frame())
@@ -184,7 +185,7 @@ def test_covered_number_keeps_the_previous_reading():
     assert towers.right_ally_princess.hp == 1459
 
 
-def test_untouched_king_tower_never_reads_as_destroyed():
+def test_untouched_king_tower_never_reads_as_destroyed() -> None:
     reader, clock = reader_and_clock()
     for t in range(5):
         clock.now = float(t)
@@ -193,14 +194,14 @@ def test_untouched_king_tower_never_reads_as_destroyed():
     assert towers.ally_king.hp == UNKNOWN_HP
 
 
-def test_king_tower_keeps_its_last_reading():
+def test_king_tower_keeps_its_last_reading() -> None:
     reader, _ = reader_and_clock()
     reader.run(battle_frame())
     reader.run(battle_frame())
     assert reader.run(frame()).ally_king.hp == 3803
 
 
-def test_king_tower_number_without_a_bar_is_ignored():
+def test_king_tower_number_without_a_bar_is_ignored() -> None:
     # Before it's hit, a king tower shows no bar, so a number there is its
     # badge, a troop's badge or a damage number: not its HP.
     reader, _ = reader_and_clock()
@@ -211,7 +212,7 @@ def test_king_tower_number_without_a_bar_is_ignored():
     assert reader.run(image).ally_king.hp == UNKNOWN_HP
 
 
-def test_reset_forgets_readings():
+def test_reset_forgets_readings() -> None:
     reader, clock = reader_and_clock()
     reader.run(battle_frame())
     clock.now = RUBBLE_SECONDS
@@ -222,11 +223,16 @@ def test_reset_forgets_readings():
     assert reader.run(battle_frame()).left_ally_princess.hp == UNKNOWN_HP
 
 
-def test_every_tower_has_a_box():
+def test_every_tower_has_a_box() -> None:
     assert set(TOWER_BOXES) == {name for name, _ in Towers().items()}
 
 
-def filtered(readings, cap=4032.0, start=UNKNOWN_HP, step=0.1):
+def filtered(
+    readings: Iterable[float],
+    cap: float = 4032.0,
+    start: float = UNKNOWN_HP,
+    step: float = 0.1,
+) -> list[float]:
     """The HP an HPFilter gives after each reading, one every step
     seconds."""
     hp_filter, hp, out = HPFilter(), start, []
@@ -236,7 +242,7 @@ def filtered(readings, cap=4032.0, start=UNKNOWN_HP, step=0.1):
     return out
 
 
-def test_filter_takes_a_reading_once_the_next_backs_it_up():
+def test_filter_takes_a_reading_once_the_next_backs_it_up() -> None:
     assert filtered([2030, 2030, 1900, 1850, 1850]) == [
         UNKNOWN_HP,
         2030,
@@ -246,17 +252,17 @@ def test_filter_takes_a_reading_once_the_next_backs_it_up():
     ]
 
 
-def test_filter_ignores_one_stray_low_reading():
+def test_filter_ignores_one_stray_low_reading() -> None:
     # A digit lost for one frame.
     assert filtered([2030, 2030, 203, 2030, 2030])[-1] == 2030
     assert filtered([2030, 2030, 1500, 2000, 2000])[-1] == 2000
 
 
-def test_filter_never_goes_up():
+def test_filter_never_goes_up() -> None:
     assert filtered([1459, 1459, 1489, 1459, 1499])[-1] == 1459
 
 
-def test_filter_ignores_readings_above_full_hp():
+def test_filter_ignores_readings_above_full_hp() -> None:
     assert filtered([20300, 20300, 2030, 2030]) == [
         UNKNOWN_HP,
         UNKNOWN_HP,
@@ -265,7 +271,7 @@ def test_filter_ignores_readings_above_full_hp():
     ]
 
 
-def test_filter_waits_for_a_big_drop_to_hold():
+def test_filter_waits_for_a_big_drop_to_hold() -> None:
     # 3000 to 300 could be a lost digit, even over a few frames.
     steps = round(CONFIRM_SECONDS / 0.1)
     out = filtered([3000, 3000] + [300] * (steps + 2))
@@ -273,7 +279,7 @@ def test_filter_waits_for_a_big_drop_to_hold():
     assert out[-1] == 300
 
 
-def test_filter_recovers_from_a_misread_it_took():
+def test_filter_recovers_from_a_misread_it_took() -> None:
     steps = round(RECOVER_SECONDS / 0.1)
     out = filtered([1459, 1459, 1159, 1159] + [1459] * (steps + 1))
     assert out[3] == 1159

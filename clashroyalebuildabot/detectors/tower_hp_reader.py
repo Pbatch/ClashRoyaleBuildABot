@@ -71,7 +71,7 @@ from clashroyalebuildabot.game.towers import (
 from clashroyalebuildabot.utils.image import crop
 
 TOWER_BOXES = {**PRINCESS_TOWER_BOXES, **KING_TOWER_BOXES}
-MODEL_PATH = os.path.join(MODELS_DIR, "tower_hp_digits.onnx")
+MODEL_PATH = os.path.join(MODELS_DIR, "tower_hp_digits.xml")
 # Seconds with no number and no bar before a princess tower counts as
 # destroyed. Pop-ups that hide a bar are gone within this.
 RUBBLE_SECONDS = 2.0

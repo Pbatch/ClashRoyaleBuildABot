@@ -3,8 +3,8 @@
 The screen detector recognises which screen is showing by comparing a
 thumbnail of where a button should be with a reference thumbnail. The
 references ship as hex strings in constants/screen_hashes.py, made with these
-same functions by the scripts in dev/, so a reference and a frame's thumbnail
-always match up.
+same functions by the scripts in ClashRoyaleBuildABotResearch, so a reference and a
+frame's thumbnail always match up.
 """
 
 import cv2

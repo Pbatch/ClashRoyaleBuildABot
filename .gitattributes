@@ -6,4 +6,6 @@
 *.jpg binary
 *.ico binary
 *.onnx binary
+*.bin binary
 *.npz binary
+*.jar binary

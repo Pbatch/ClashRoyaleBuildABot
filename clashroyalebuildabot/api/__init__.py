@@ -1,4 +1,4 @@
-"""An HTTP and WebSocket API for running the bot without the GUI."""
+"""An HTTP and WebSocket API for driving the bot."""
 
 from .app import create_app
 from .events import EventHub

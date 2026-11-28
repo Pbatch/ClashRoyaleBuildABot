@@ -2,41 +2,54 @@
 FastMCP's in-memory client."""
 
 import asyncio
+from typing import Any
 
 import cv2
 import numpy as np
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from fastmcp import Client
+from fastmcp import Client, FastMCP
+from fastmcp.client.client import CallToolResult
 from fastmcp.exceptions import ToolError
-from mcp.types import ImageContent
+from mcp.types import ImageContent, Tool
 
 from clashroyalebuildabot.api import EventHub, create_app
+from clashroyalebuildabot.bot.controller import BotController
 from tests.test_api import FakeBot, send_frame, started, wait_until
 
 # The fixtures these tests share with the REST tests.
 from tests.test_api import client as client
 from tests.test_api import controller as controller
 from tests.test_api import hub as hub
+from tests.test_api_play import Device, MakeClient, start
 from tests.test_api_play import device as device
 from tests.test_api_play import make_client as make_client
 from tests.test_api_play import reader as reader
-from tests.test_api_play import start
 
 
-def call(app, tool, arguments=None):
-    """The tool's result, through an MCP client of app's server."""
+def mcp_server(client: TestClient) -> FastMCP:
+    """The MCP server of the app client talks to."""
+    app = client.app
+    assert isinstance(app, FastAPI)
+    return app.state.mcp
 
-    async def run():
-        async with Client(app.state.mcp) as mcp:
+
+def call(
+    client: TestClient, tool: str, arguments: dict[str, Any] | None = None
+) -> CallToolResult:
+    """The tool's result, through an MCP client of client's app's server."""
+
+    async def run() -> CallToolResult:
+        async with Client(mcp_server(client)) as mcp:
             return await mcp.call_tool(tool, arguments or {})
 
     return asyncio.run(run())
 
 
-def test_every_route_is_a_tool_with_the_same_name(client):
-    async def list_tools():
-        async with Client(client.app.state.mcp) as mcp:
+def test_every_route_is_a_tool_with_the_same_name(client: TestClient) -> None:
+    async def list_tools() -> list[Tool]:
+        async with Client(mcp_server(client)) as mcp:
             return await mcp.list_tools()
 
     tools = {tool.name: tool for tool in asyncio.run(list_tools())}
@@ -46,49 +59,58 @@ def test_every_route_is_a_tool_with_the_same_name(client):
         for operation in methods.values()
     }
     assert set(tools) == routes
-    assert tools["get_state"].annotations.read_only_hint is True
-    assert tools["play"].annotations.read_only_hint is False
+    get_state, play = tools["get_state"], tools["play"]
+    assert get_state.annotations is not None
+    assert play.annotations is not None
+    assert get_state.annotations.read_only_hint is True
+    assert play.annotations.read_only_hint is False
     # The docstring is the description.
-    assert "hand_index" in tools["play"].description
+    assert "hand_index" in (play.description or "")
 
 
-def test_lifecycle_through_tools(client, controller):
-    assert call(client.app, "get_status").data.status == "stopped"
-    assert call(client.app, "start").data.status == "running"
+def test_lifecycle_through_tools(
+    client: TestClient, controller: BotController
+) -> None:
+    assert call(client, "get_status").data.status == "stopped"
+    assert call(client, "start").data.status == "running"
     wait_until(lambda: controller._bot is not None)
     assert client.get("/api/status").json() == {"status": "running"}
-    assert call(client.app, "pause").data.status == "paused"
+    assert call(client, "pause").data.status == "paused"
 
 
-def test_errors_carry_the_message(client):
+def test_errors_carry_the_message(client: TestClient) -> None:
     with pytest.raises(
         ToolError, match="Can't pause while the bot is stopped"
     ):
-        call(client.app, "pause")
+        call(client, "pause")
     with pytest.raises(ToolError, match="No state yet"):
-        call(client.app, "get_state")
+        call(client, "get_state")
 
 
-def test_invalid_config_names_the_setting(client, controller):
+def test_invalid_config_names_the_setting(
+    client: TestClient, controller: BotController
+) -> None:
     before = controller.config.model_dump()
     with pytest.raises(ToolError, match=r"ingame\.play_action"):
         call(
-            client.app,
+            client,
             "update_config",
             {"changes": {"ingame": {"play_action": -1}}},
         )
     assert controller.config.model_dump() == before
 
 
-def test_screenshot_is_an_image(client, controller):
+def test_screenshot_is_an_image(
+    client: TestClient, controller: BotController
+) -> None:
     with pytest.raises(ToolError, match="No frame yet"):
-        call(client.app, "screenshot")
+        call(client, "screenshot")
     started(client, controller)
     frame = np.zeros((40, 30, 3), np.uint8)
     frame[..., 0] = 255
     send_frame(frame)
 
-    (content,) = call(client.app, "screenshot").content
+    (content,) = call(client, "screenshot").content
     assert isinstance(content, ImageContent)
     assert content.mime_type == "image/jpeg"
     # The same frame over REST.
@@ -101,7 +123,9 @@ def test_screenshot_is_an_image(client, controller):
     assert decoded.shape == frame.shape
 
 
-def test_the_screenshot_is_cleared_when_the_bot_stops(client, controller):
+def test_the_screenshot_is_cleared_when_the_bot_stops(
+    client: TestClient, controller: BotController
+) -> None:
     started(client, controller)
     send_frame(np.zeros((4, 4, 3), np.uint8))
     assert client.get("/api/screenshot.jpg").status_code == 200
@@ -110,11 +134,13 @@ def test_the_screenshot_is_cleared_when_the_bot_stops(client, controller):
     assert client.get("/api/screenshot.jpg").status_code == 404
 
 
-def test_a_play_through_a_tool(make_client, device):
+def test_a_play_through_a_tool(
+    make_client: MakeClient, device: Device
+) -> None:
     with make_client() as client:
         start(client)
         result = call(
-            client.app,
+            client,
             "play",
             {"request": {"hand_index": 0, "tile_x": 9, "tile_y": 5}},
         )
@@ -122,13 +148,13 @@ def test_a_play_through_a_tool(make_client, device):
         assert len(device.taps) == 1
         with pytest.raises(ToolError, match=r"^play_pending: "):
             call(
-                client.app,
+                client,
                 "play",
                 {"request": {"hand_index": 1, "tile_x": 9, "tile_y": 25}},
             )
 
 
-def test_mcp_is_served_over_http(controller):
+def test_mcp_is_served_over_http(controller: BotController) -> None:
     initialize = {
         "jsonrpc": "2.0",
         "id": 1,

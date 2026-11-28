@@ -12,7 +12,6 @@ import os
 from typing import Literal
 
 import yaml
-from loguru import logger
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -25,6 +24,8 @@ from clashroyalebuildabot.constants.paths import (
     DEFAULT_CONFIG_PATH,
     USER_CONFIG_PATH,
 )
+from clashroyalebuildabot.game import game_data
+from clashroyalebuildabot.game.cards import DECK_SIZE
 from clashroyalebuildabot.utils.error_handling import WikifiedError
 
 # A file path, as a string or a pathlib.Path.
@@ -44,7 +45,7 @@ LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 class _Section(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
-        # The GUI sets values after loading, so check those too.
+        # Settings can be updated at runtime, so check those too.
         validate_assignment=True,
         # YAML reads a serial like 12345 as a number.
         coerce_numbers_to_str=True,
@@ -56,11 +57,36 @@ class BotConfig(_Section):
     load_deck: bool
     auto_start_game: bool
     policy: Literal["builtin", "external"]
+    deck: list[str]
 
     @field_validator("log_level", mode="before")
     @classmethod
     def _upper_case(cls, value: object) -> object:
         return value.upper() if isinstance(value, str) else value
+
+    @field_validator("deck")
+    @classmethod
+    def _validate_deck(cls, value: list[str]) -> list[str]:
+        normalized = [name.strip().lower() for name in value]
+        if len(normalized) != DECK_SIZE:
+            raise ValueError(
+                f"Deck must have {DECK_SIZE} cards, got {len(normalized)}."
+            )
+        seen: set[str] = set()
+        duplicates: list[str] = []
+        for name in normalized:
+            if name in seen and name not in duplicates:
+                duplicates.append(name)
+            seen.add(name)
+        if duplicates:
+            joined = ", ".join(duplicates)
+            raise ValueError(f"Deck contains duplicate cards: {joined}.")
+        known = set(game_data.card_names())
+        unknown = [name for name in normalized if name not in known]
+        if unknown:
+            joined = ", ".join(unknown)
+            raise ValueError(f"Unknown card(s) in deck: {joined}.")
+        return normalized
 
 
 class AdbConfig(_Section):
@@ -82,11 +108,6 @@ class Config(_Section):
     adb: AdbConfig
     visuals: VisualsConfig
     ingame: IngameConfig
-
-
-# Sections older versions of the bot had. A user's config.yaml may still
-# have them; they're ignored rather than refused.
-_REMOVED_SECTIONS = ("screen_detector",)
 
 
 def _merge(defaults: dict, overrides: dict) -> dict:
@@ -145,14 +166,7 @@ def load_config(
     try:
         data = _read_yaml(default_config_path)
         if os.path.exists(user_config_path):
-            user = _read_yaml(user_config_path)
-            for section in _REMOVED_SECTIONS:
-                if user.pop(section, None) is not None:
-                    logger.warning(
-                        f"Ignoring the {section} settings in "
-                        f"{user_config_path}: the bot no longer uses them."
-                    )
-            data = _merge(data, user)
+            data = _merge(data, _read_yaml(user_config_path))
         return Config.model_validate(data)
     except ValidationError as e:
         raise WikifiedError(
@@ -171,6 +185,7 @@ def save_config(
     try:
         defaults = Config.model_validate(_read_yaml(default_config_path))
         changes = _changes(config.model_dump(), defaults.model_dump())
+        os.makedirs(os.path.dirname(user_config_path) or ".", exist_ok=True)
         with open(user_config_path, "w", encoding="utf-8") as file:
             file.write(_USER_CONFIG_HEADER)
             if changes:

@@ -1,7 +1,11 @@
 <div align="center">
 
-📌 This bot is under active development and may experience minor issues.  
-Please report any bugs on Discord, and we will fix them promptly.
+# Clash Royale Build-A-Bot
+
+[![Docs](https://img.shields.io/badge/docs-00c8d6?style=flat&logo=readthedocs&logoColor=white)](https://pbatch.github.io/ClashRoyaleBuildABot/)
+[![Discord](https://img.shields.io/badge/Discord-00c8d6?logo=discord&logoColor=white&style=flat)](https://discord.gg/K4UfbsfcMa)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-00c8d6?style=flat&logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![All Contributors](https://img.shields.io/badge/all_contributors-17-00c8d6?style=flat)](#contributors-)
 
 <table>
     <tr>
@@ -14,39 +18,31 @@ Please report any bugs on Discord, and we will fix them promptly.
     </tr>
 </table>
 
-Welcome to Clash Royale Build-A-Bot! This project provides an advanced state generator that accurately returns detailed information using cutting-edge technologies.
+A bot that plays Clash Royale on an Android phone or emulator.
 
-[![Discord](https://img.shields.io/badge/Discord-00c8d6?logo=discord&logoColor=white&style=flat)](https://discord.gg/K4UfbsfcMa)
-[![Python 3.12](https://img.shields.io/badge/python-3.12-00c8d6?style=flat&logo=python&logoColor=white)](https://www.python.org/downloads/)
-[![All Contributors](https://img.shields.io/badge/all_contributors-17-00c8d6?style=flat)](#creative-minds-behind-this-)
+It reads the game state from the screen and plays your deck using Python actions.
 
-[**Getting Started**](#getting-started-with-your-clash-royale-bot-) |
-[**Docs**](https://pbatch.github.io/ClashRoyaleBuildABot/) |
-[**Contributors**](#creative-minds-behind-this-)
+Run it from the web UI, or control it programmatically via HTTP or MCP.
 
 </div>
 
 ---
 
-## Getting Started with Your Clash Royale Bot 🛠️
+## Getting Started
 
-To set up the bot, follow the [Quick Start](https://pbatch.github.io/ClashRoyaleBuildABot/#quick-start): set up your Android device, install uv and Git, then install and configure the bot. To get a newer version later, see [Updating](https://pbatch.github.io/ClashRoyaleBuildABot/bot-installation/#updating).
+To set up the bot, follow the [Quick Start](https://pbatch.github.io/ClashRoyaleBuildABot/#quick-start):
+
+1. [Set up your Android device](https://pbatch.github.io/ClashRoyaleBuildABot/emulator-setup/): a phone or the Android Studio emulator.
+2. [Install and configure the bot](https://pbatch.github.io/ClashRoyaleBuildABot/bot-installation/).
+3. [Connect your phone](https://pbatch.github.io/ClashRoyaleBuildABot/phone-connection/) by USB or over Wi-Fi (skip this with the emulator).
+
+The bot doesn't update itself: to get a newer version, see [Updating](https://pbatch.github.io/ClashRoyaleBuildABot/bot-installation/#updating).
 
 Need help? Join our [Discord server](https://discord.gg/K4UfbsfcMa).
 
 ---
 
-## Legal Disclaimer ⚖️
-
-This open-source bot is intended solely for **educational and research purposes**. It is not affiliated with, authorized, or endorsed by Supercell Oy. **The use of this bot in connection with Supercell Oy's Clash Royale game is strictly prohibited.** Such use may violate Supercell Oy's Terms of Service and may result in penalties such as account suspension or termination.
-
-The author and contributors of this project do not assume any responsibility for your use of this bot. While this bot primarily affects only the account it is run on, it may still harm the competitive gameplay experience of other players. By using this software, you acknowledge that you are solely responsible for your actions and any consequences that may arise from your use.
-
-**This software is provided "as is" without any warranties of any kind.**
-
----
-
-## Creative Minds Behind This ✨
+## Contributors ✨
 
 A big thank you to all contributors! You are welcome to modify and distribute this project under the terms of the applicable open-source license, provided you give appropriate credit to the original authors. If you develop this project further, please ensure to acknowledge the original project and provide the corresponding credits.  
 This project follows the [all-contributors](https://github.com/all-contributors/all-contributors) specification.
@@ -89,3 +85,13 @@ This project follows the [all-contributors](https://github.com/all-contributors/
 <!-- prettier-ignore-end -->
 
 <!-- ALL-CONTRIBUTORS-LIST:END -->
+
+---
+
+## Legal Disclaimer ⚖️
+
+This open-source bot is intended solely for **educational and research purposes**. It is not affiliated with, authorized, or endorsed by Supercell Oy. **The use of this bot in connection with Supercell Oy's Clash Royale game is strictly prohibited.** Such use may violate Supercell Oy's Terms of Service and may result in penalties such as account suspension or termination.
+
+The author and contributors of this project do not assume any responsibility for your use of this bot. While this bot primarily affects only the account it is run on, it may still harm the competitive gameplay experience of other players. By using this software, you acknowledge that you are solely responsible for your actions and any consequences that may arise from your use.
+
+**This software is provided "as is" without any warranties of any kind.**

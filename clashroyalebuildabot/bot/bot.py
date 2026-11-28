@@ -4,7 +4,7 @@ import time
 from collections import deque
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Protocol, cast
+from typing import Protocol
 
 import numpy as np
 from loguru import logger
@@ -68,6 +68,9 @@ class StateSource(Protocol):
     """Reads the game's state from a frame."""
 
     def run(self, image: np.ndarray) -> State | None: ...
+    def record_play(
+        self, card: Card, tile_x: int, tile_y: int, now: float
+    ) -> None: ...
     def close(self) -> None: ...
 
 
@@ -84,6 +87,9 @@ class PendingPlay:
     card: Card
     # Hand position, 0-3.
     index: int
+    # Where it was tapped, in tiles.
+    tile_x: int
+    tile_y: int
     # Elixir just before the play.
     elixir: int
     started: float
@@ -177,6 +183,13 @@ class Bot:
         try:
             if config.bot.load_deck:
                 self.emulator.load_deck(cards)
+                # Pause so the user can finish copying the deck in Clash
+                # Royale before the bot taps anything.
+                self._pause_event.set()
+                logger.info(
+                    "Opened the deck link on the device. Copy the deck in "
+                    "Clash Royale, then resume the bot."
+                )
         except BaseException:
             self.emulator.close()
             raise
@@ -267,6 +280,12 @@ class Bot:
                 return read_at
         return None
 
+    def _click_screen(self, name: ScreenName) -> None:
+        click_xy = Screens.get(name).click_xy
+        if click_xy is None:
+            raise ValueError(f"{name} screen has no click coordinates")
+        self.emulator.click(*click_xy)
+
     def step(self, state: State | None) -> State | None:
 
         old_screen = state.screen if state else None
@@ -293,12 +312,7 @@ class Bot:
 
         if new_screen == ScreenName.END_OF_GAME:
             if not self.end_of_game_clicked:
-                self.emulator.click(
-                    *cast(
-                        "tuple[int, int]",
-                        Screens.get(ScreenName.END_OF_GAME).click_xy,
-                    )
-                )
+                self._click_screen(ScreenName.END_OF_GAME)
                 self.end_of_game_clicked = True
                 self._log_and_wait("Clicked END_OF_GAME screen", 2)
             return state
@@ -306,23 +320,14 @@ class Bot:
 
         if new_screen == ScreenName.BYPASS_END_OF_GAME:
             if not self.bypass_end_of_game_clicked:
-                self.emulator.click(
-                    *cast(
-                        "tuple[int, int]",
-                        Screens.get(ScreenName.BYPASS_END_OF_GAME).click_xy,
-                    )
-                )
+                self._click_screen(ScreenName.BYPASS_END_OF_GAME)
                 self.bypass_end_of_game_clicked = True
                 self._log_and_wait("Clicked BYPASS_END_OF_GAME screen", 2)
             return state
         self.bypass_end_of_game_clicked = False
 
         if self.auto_start and new_screen == ScreenName.LOBBY:
-            self.emulator.click(
-                *cast(
-                    "tuple[int, int]", Screens.get(ScreenName.LOBBY).click_xy
-                )
-            )
+            self._click_screen(ScreenName.LOBBY)
             self._log_and_wait("Starting game", 2)
             return state
 
@@ -348,6 +353,9 @@ class Bot:
             logger.debug(
                 f"{pending.card.name} played after "
                 f"{now - pending.started:.2f} seconds."
+            )
+            self.state_reader.record_play(
+                pending.card, pending.tile_x, pending.tile_y, now
             )
         elif now < pending.deadline:
             return True
@@ -427,6 +435,8 @@ class Bot:
         self.pending_play = PendingPlay(
             card=card,
             index=play.hand_index,
+            tile_x=play.tile_x,
+            tile_y=play.tile_y,
             elixir=state.elixir,
             started=now,
             deadline=now + self.play_action_delay,

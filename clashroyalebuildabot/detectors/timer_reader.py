@@ -21,7 +21,7 @@ from clashroyalebuildabot.detectors import digit_model
 from clashroyalebuildabot.game.timer import Timer
 from clashroyalebuildabot.utils.image import crop
 
-MODEL_PATH = os.path.join(MODELS_DIR, "timer_digits.onnx")
+MODEL_PATH = os.path.join(MODELS_DIR, "timer_digits.xml")
 # The model's characters: a "+" leads in overtime.
 CHARS = "0123456789:+"
 _TIME = re.compile(r"(\+?)(\d):([0-5]\d)")

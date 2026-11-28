@@ -1,19 +1,24 @@
 import os
+from pathlib import Path
+from typing import Never
 
 import numpy as np
 import pytest
 
 from clashroyalebuildabot.bot.visualizer import Visualizer
+from tests.conftest import StateFactory
 
 
 @pytest.fixture
-def dirs(tmp_path):
+def dirs(tmp_path: Path) -> tuple[Path, Path]:
     labels = tmp_path / "labels"
     screenshots = tmp_path / "screenshots"
     return labels, screenshots
 
 
-def make_visualizer(dirs, save_labels=True, save_images=True):
+def make_visualizer(
+    dirs: tuple[Path, Path], save_labels: bool = True, save_images: bool = True
+) -> Visualizer:
     labels, screenshots = dirs
     return Visualizer(
         save_labels=save_labels,
@@ -24,18 +29,20 @@ def make_visualizer(dirs, save_labels=True, save_images=True):
     )
 
 
-def saved(directory):
+def saved(directory: Path) -> list[str]:
     return sorted(os.listdir(directory))
 
 
-def test_creates_dirs_and_starts_at_one(dirs):
+def test_creates_dirs_and_starts_at_one(dirs: tuple[Path, Path]) -> None:
     visualizer = make_visualizer(dirs)
     assert dirs[0].is_dir()
     assert dirs[1].is_dir()
     assert visualizer._next_index == 1
 
 
-def test_continues_after_highest_existing_number(dirs):
+def test_continues_after_highest_existing_number(
+    dirs: tuple[Path, Path],
+) -> None:
     labels, screenshots = dirs
     labels.mkdir()
     screenshots.mkdir()
@@ -48,10 +55,14 @@ def test_continues_after_highest_existing_number(dirs):
     assert make_visualizer(dirs)._next_index == 5
 
 
-def test_does_not_scan_dirs_per_frame(dirs, state_factory, monkeypatch):
+def test_does_not_scan_dirs_per_frame(
+    dirs: tuple[Path, Path],
+    state_factory: StateFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     visualizer = make_visualizer(dirs)
 
-    def fail(*args):
+    def fail(*args: object) -> Never:
         raise AssertionError("os.listdir called during run()")
 
     monkeypatch.setattr(os, "listdir", fail)
@@ -60,7 +71,9 @@ def test_does_not_scan_dirs_per_frame(dirs, state_factory, monkeypatch):
         visualizer.run(image.copy(), state_factory())
 
 
-def test_label_and_screenshot_share_a_number(dirs, state_factory):
+def test_label_and_screenshot_share_a_number(
+    dirs: tuple[Path, Path], state_factory: StateFactory
+) -> None:
     visualizer = make_visualizer(dirs)
     image = np.zeros((652, 368, 3), np.uint8)
     for _ in range(2):
@@ -70,13 +83,15 @@ def test_label_and_screenshot_share_a_number(dirs, state_factory):
     assert saved(dirs[1]) == ["1.png", "2.png"]
 
 
-def test_counter_does_not_advance_when_not_saving(dirs, state_factory):
+def test_counter_does_not_advance_when_not_saving(
+    dirs: tuple[Path, Path], state_factory: StateFactory
+) -> None:
     visualizer = make_visualizer(dirs, save_labels=False, save_images=False)
     visualizer.run(np.zeros((652, 368, 3), np.uint8), state_factory())
     assert visualizer._next_index == 1
 
 
-def test_labels_every_number_at_its_box(state_factory):
+def test_labels_every_number_at_its_box(state_factory: StateFactory) -> None:
     from dataclasses import replace
 
     from clashroyalebuildabot.constants.screenshot import (

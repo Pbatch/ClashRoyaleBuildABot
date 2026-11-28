@@ -1,39 +1,45 @@
+import pytest
+
+from clashroyalebuildabot.bot.bot import Bot
 from clashroyalebuildabot.game import ScreenName, Screens
+from clashroyalebuildabot.game.state import State
 from tests.conftest import make_state
 from tests.test_bot_lifecycle import make_bot as make_test_bot
 from tests.test_bot_lifecycle import make_config
 
 
 class TapRecorder:
-    def click(self, x, y):
+    def click(self, x: float, y: float) -> None:
         pass
 
-    def close(self):
+    def close(self) -> None:
         pass
 
 
 class Record:
     """What the bot did: cards played, waits, and taps."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.played = 0
         self.waits: list[str] = []
-        self.taps: list[tuple[int, int]] = []
+        self.taps: list[tuple[float, float]] = []
 
 
-def make_bot(monkeypatch, auto_start=False):
+def make_bot(
+    monkeypatch: pytest.MonkeyPatch, auto_start: bool = False
+) -> tuple[Bot, Record]:
     config = make_config()
     config.bot.auto_start_game = auto_start
     bot = make_test_bot(TapRecorder(), config)
     record = Record()
 
-    def play(state):
+    def play(state: State) -> None:
         record.played += 1
 
-    def wait(prefix, delay):
+    def wait(prefix: str, delay: float) -> None:
         record.waits.append(prefix)
 
-    def tap(x, y):
+    def tap(x: float, y: float) -> None:
         record.taps.append((x, y))
 
     monkeypatch.setattr(bot, "_handle_game_step", play)
@@ -42,20 +48,22 @@ def make_bot(monkeypatch, auto_start=False):
     return bot, record
 
 
-def show(bot, monkeypatch, screen):
+def show(
+    bot: Bot, monkeypatch: pytest.MonkeyPatch, screen: ScreenName
+) -> State | None:
     monkeypatch.setattr(
         bot, "compute_state", lambda: make_state(screen=screen)
     )
     return bot.step(None)
 
 
-def test_plays_cards_in_battle(monkeypatch):
+def test_plays_cards_in_battle(monkeypatch: pytest.MonkeyPatch) -> None:
     bot, record = make_bot(monkeypatch)
     show(bot, monkeypatch, ScreenName.IN_GAME)
     assert record.played == 1
 
 
-def test_waits_on_unknown_screens(monkeypatch):
+def test_waits_on_unknown_screens(monkeypatch: pytest.MonkeyPatch) -> None:
     # Searching for an opponent, loading, popups and the like.
     bot, record = make_bot(monkeypatch)
     show(bot, monkeypatch, ScreenName.UNKNOWN)
@@ -64,21 +72,27 @@ def test_waits_on_unknown_screens(monkeypatch):
     assert record.waits == ["Waiting on the unknown screen"]
 
 
-def test_never_plays_cards_in_the_lobby(monkeypatch):
+def test_never_plays_cards_in_the_lobby(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     bot, record = make_bot(monkeypatch, auto_start=False)
     show(bot, monkeypatch, ScreenName.LOBBY)
     assert record.played == 0
     assert record.taps == []
 
 
-def test_starts_a_battle_from_the_lobby_when_asked(monkeypatch):
+def test_starts_a_battle_from_the_lobby_when_asked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     bot, record = make_bot(monkeypatch, auto_start=True)
     show(bot, monkeypatch, ScreenName.LOBBY)
     assert record.taps == [Screens.get(ScreenName.LOBBY).click_xy]
     assert record.played == 0
 
 
-def test_taps_ok_once_even_if_the_screen_flickers(monkeypatch):
+def test_taps_ok_once_even_if_the_screen_flickers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     bot, record = make_bot(monkeypatch)
     for screen in (
         ScreenName.END_OF_GAME,

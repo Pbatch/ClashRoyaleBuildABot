@@ -1,52 +1,77 @@
-"""The card and unit tables in game/cards.py and game/units.py."""
+"""The card and unit tables, built from data/game_data.json."""
+
+import ast
+import inspect
 
 import pytest
 
-from clashroyalebuildabot.game.cards import Cards
-from clashroyalebuildabot.game.units import Units
+from clashroyalebuildabot.game import game_data
+from clashroyalebuildabot.game.cards import Cards, _CardsNamespace
+from clashroyalebuildabot.game.units import Target, Transport, Units
+from clashroyalebuildabot.game.units import _UnitsNamespace as UnitsTable
+
+Table = _CardsNamespace | UnitsTable
+
+
+def _type_checking_attrs(cls: type) -> list[str]:
+    """Attribute names declared inside ``if TYPE_CHECKING:`` on ``cls``."""
+    tree = ast.parse(inspect.getsource(cls))
+    class_def = tree.body[0]
+    assert isinstance(class_def, ast.ClassDef)
+    attrs: list[str] = []
+    for stmt in class_def.body:
+        if (
+            isinstance(stmt, ast.If)
+            and isinstance(stmt.test, ast.Name)
+            and stmt.test.id == "TYPE_CHECKING"
+        ):
+            attrs.extend(
+                node.target.id
+                for node in stmt.body
+                if isinstance(node, ast.AnnAssign)
+                and isinstance(node.target, ast.Name)
+            )
+    return attrs
 
 
 @pytest.mark.parametrize("table", [Cards, Units], ids=["cards", "units"])
-def test_names_match_their_attributes(table):
-    wrong = [
-        (attr, entry.name)
-        for attr, entry in vars(table).items()
-        if not attr.startswith("_") and entry.name != attr.lower()
-    ]
-    assert not wrong
+def test_each_is_an_attribute_by_its_name(table: Table) -> None:
+    for entry in table.all():
+        assert getattr(table, entry.name.upper()) is entry
+    for missing in ("NO_SUCH_THING", "knight"):
+        with pytest.raises(AttributeError):
+            getattr(table, missing)
+
+
+@pytest.mark.parametrize(
+    ("cls", "names"),
+    [
+        (_CardsNamespace, game_data.card_names()),
+        (UnitsTable, game_data.unit_names()),
+    ],
+    ids=["cards", "units"],
+)
+def test_type_checking_annotations_match_game_data(
+    cls: type, names: list[str]
+) -> None:
+    assert _type_checking_attrs(cls) == [name.upper() for name in names]
 
 
 @pytest.mark.parametrize("table", [Cards, Units], ids=["cards", "units"])
-def test_names_are_unique(table):
-    names = [entry.name for entry in table.all()]
-    assert len(names) == len(set(names))
-
-
-def test_card_ids_are_unique():
-    ids = [card.id_ for card in Cards.all()]
-    assert len(ids) == len(set(ids))
-
-
-def test_costs_are_affordable():
-    # Mirror costs one more than the card it copies, so it has no fixed cost.
-    fixed = [card for card in Cards.all() if card != Cards.MIRROR]
-    assert all(1 <= card.cost <= 10 for card in fixed)
-
-
-def test_card_units_are_known():
-    units = set(Units.all())
-    unknown = [
-        (card.name, unit.name)
-        for card in Cards.all()
-        for unit in card.units
-        if unit not in units
-    ]
-    assert not unknown
-
-
-@pytest.mark.parametrize("table", [Cards, Units], ids=["cards", "units"])
-def test_by_name(table):
+def test_by_name(table: Table) -> None:
     for entry in table.all():
         assert table.by_name(entry.name) is entry
     with pytest.raises(KeyError):
         table.by_name("no_such_thing")
+
+
+def test_a_card_has_the_units_its_summons_spawn() -> None:
+    assert Cards.WITCH.units == (Units.WITCH, Units.SKELETON)
+    assert Units.BOMB in Cards.BALLOON.units
+
+
+def test_units_are_read_from_their_stats() -> None:
+    assert Units.BABY_DRAGON.transport == Transport.AIR
+    assert Units.GIANT.target == Target.BUILDINGS
+    assert Units.CANNON.transport is None
+    assert Units.GIANT_SNOWBALL.transport is None

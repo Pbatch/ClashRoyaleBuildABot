@@ -1,14 +1,15 @@
-"""Setup, run after ``uv sync``:
+"""Setup, run once the bot is installed:
 
-    uv run python -m clashroyalebuildabot.install
+    clashroyalebuildabot install
 
-Downloads Google's ADB (Android platform-tools) into the project folder, so
-the bot talks to the device with a known copy rather than whichever ``adb``
-is on the PATH. Safe to run again: an ADB that's already there is kept,
-and one other than the pinned version is replaced.
+Downloads Google's ADB (Android platform-tools) and the pinned OpenVINO models
+into the bot's data folder (``DATA_DIR``), so the bot talks to the device
+with a known copy of ADB and loads verified model weights without keeping
+large binary blobs in git. Safe to run again: files that already match their
+pinned version or SHA-256 are kept, and any others are replaced.
 
-The bot installs or updates ADB itself when it starts, so this only gets it
-out of the way up front.
+The bot installs or updates ADB and the models itself when it starts, so this
+only gets them out of the way up front.
 """
 
 import contextlib
@@ -24,7 +25,12 @@ import requests
 from loguru import logger
 from tqdm import tqdm
 
-from clashroyalebuildabot.constants.paths import ADB_DIR, ADB_PATH, APP_DIR
+from clashroyalebuildabot.constants.paths import (
+    ADB_DIR,
+    ADB_PATH,
+    DATA_DIR,
+    MODELS_DIR,
+)
 
 # Pinned, so every install gets the same ADB. To update, take the version
 # from https://dl.google.com/android/repository/repository2-3.xml (which
@@ -46,6 +52,50 @@ ADB_URL = (
     "https://dl.google.com/android/repository/"
     f"platform-tools_r{ADB_VERSION}-{_ADB_PLATFORM}.zip"
 )
+
+# Pinned model weights and card embeddings, hosted on Hugging Face rather than
+# committed to git. To update after retraining, upload the new files to the
+# Hugging Face repo and record each file's SHA-256 (and revision) here.
+MODELS_REPO = "PBatch23888/clashroyale"
+MODELS_REVISION = "main"
+MODELS_BASE_URL = (
+    f"https://huggingface.co/{MODELS_REPO}/resolve/{MODELS_REVISION}"
+)
+MODEL_FILES: dict[str, str] = {
+    "card_embedder.xml": (
+        "8941c3d2ba3a6600fae137a060388cc90115de0635c0545271d9e2ad594487c3"
+    ),
+    "card_embedder.bin": (
+        "2d5fca0e31f6774caec2e8dfe8e6a5cb02a39e0374ed95917e973453ff1f4e0d"
+    ),
+    "card_embeddings.npz": (
+        "76e024955f247d96bc788cbe7541b898715b6e55d631e48f4f70d7b887088cfc"
+    ),
+    "elixir_digits.xml": (
+        "a79ddb3f2f37fe132932cb57933c0073f3b3671b72de6e33e77eb057a9fdc8f2"
+    ),
+    "elixir_digits.bin": (
+        "e223440c157d8ab16c6883366e0cf22dbf0428799016bf99c8bfdf4eb4d4612f"
+    ),
+    "timer_digits.xml": (
+        "d1769445dddf3632ebd873602b20f74f275f4bcf7e0e88323c876adab221738a"
+    ),
+    "timer_digits.bin": (
+        "23a19eef13e92531c44bad88f7eaa9805e64a4850d586038f0c09044eb64056a"
+    ),
+    "tower_hp_digits.xml": (
+        "0b614dd784592ba77f9cc7fc724a134a6c1d873e912b5fb5f956e279cabf6bbf"
+    ),
+    "tower_hp_digits.bin": (
+        "47f3fc00726773ebbb9b4aaa67d8b5818163bf646b974ffe79a94ea0f35f0622"
+    ),
+    "units_tiles.xml": (
+        "32f7b77bad7483fad5e3dc0242e61367625bd796f5e1a425c191929e1b8d993a"
+    ),
+    "units_tiles.bin": (
+        "a702ff38a020beabf9ae59b6d74cbebdd87a38eb54820425dd88d4e0b2d819c8"
+    ),
+}
 
 
 def extract_zip(
@@ -140,7 +190,8 @@ def install_adb() -> None:
     # Download and extract in a temporary folder next to ADB_DIR, then move
     # the result into place in one step, so an interrupted install leaves
     # nothing behind that looks installed.
-    with tempfile.TemporaryDirectory(dir=APP_DIR) as tmp:
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=DATA_DIR) as tmp:
         zip_path = os.path.join(tmp, os.path.basename(ADB_URL))
         download(ADB_URL, zip_path, ADB_SHA256)
         extract_zip(zip_path, tmp)
@@ -151,8 +202,90 @@ def install_adb() -> None:
     logger.info(f"Installed ADB {ADB_VERSION} in {ADB_DIR}")
 
 
-def main() -> None:
+def _file_sha256(path: str | os.PathLike[str]) -> str | None:
+    digest = hashlib.sha256()
+    try:
+        with open(path, "rb") as file:
+            while chunk := file.read(1024 * 1024):
+                digest.update(chunk)
+    except OSError:
+        return None
+    return digest.hexdigest()
+
+
+def models_installed() -> bool:
+    return all(
+        os.path.isfile(os.path.join(MODELS_DIR, name)) for name in MODEL_FILES
+    )
+
+
+def models_up_to_date() -> bool:
+    return all(
+        _file_sha256(os.path.join(MODELS_DIR, name)) == sha256
+        for name, sha256 in MODEL_FILES.items()
+    )
+
+
+def install_models(base_url: str | None = None) -> None:
+    """Download any missing or outdated model files into ``MODELS_DIR``."""
+    url_base = (
+        base_url or os.environ.get("CRBAB_MODELS_URL") or MODELS_BASE_URL
+    ).rstrip("/")
+    os.makedirs(MODELS_DIR, exist_ok=True)
+    updated = 0
+    for name, expected_sha256 in MODEL_FILES.items():
+        dest = os.path.join(MODELS_DIR, name)
+        if _file_sha256(dest) == expected_sha256:
+            continue
+        fd, tmp_path = tempfile.mkstemp(prefix=f".{name}.", dir=MODELS_DIR)
+        os.close(fd)
+        try:
+            download(f"{url_base}/{name}", tmp_path, expected_sha256)
+            os.replace(tmp_path, dest)
+        except BaseException:
+            with contextlib.suppress(OSError):
+                os.unlink(tmp_path)
+            raise
+        updated += 1
+    if updated:
+        logger.info(
+            f"Installed {updated} model file(s) from {MODELS_REPO} "
+            f"({MODELS_REVISION}) in {MODELS_DIR}"
+        )
+    else:
+        logger.info(
+            f"Models ({MODELS_REPO}@{MODELS_REVISION}) are already up to date"
+        )
+
+
+def ensure_models() -> None:
+    """Make sure the pinned models are in ``MODELS_DIR``, downloading them
+    if needed. If an update fails while a local copy is already there, keep
+    the local copy and warn."""
+    if models_up_to_date():
+        return
+    try:
+        install_models()
+    except Exception as e:
+        if models_installed():
+            logger.warning(
+                f"Couldn't update models from {MODELS_REPO} ({e}), "
+                "using the installed ones"
+            )
+            return
+        raise RuntimeError(
+            f"Models aren't installed in {MODELS_DIR} and downloading them "
+            f"failed: {e}. Run `clashroyalebuildabot install`."
+        ) from e
+
+
+def install_all() -> None:
     install_adb()
+    install_models()
+
+
+def main() -> None:
+    install_all()
 
 
 if __name__ == "__main__":

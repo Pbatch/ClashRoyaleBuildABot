@@ -1,35 +1,43 @@
 import os
+from collections.abc import Callable, Iterable
 
 import pytest
 
 from clashroyalebuildabot.config import Config, load_config
 from clashroyalebuildabot.game import ScreenName, State
+from clashroyalebuildabot.game.cards import Card
 from clashroyalebuildabot.game.timer import Timer
 from clashroyalebuildabot.game.towers import Tower, Towers
 from clashroyalebuildabot.game.units import (
     Position,
+    Unit,
     UnitDetection,
     Units,
 )
 
+type StateFactory = Callable[..., State]
+type UnitFactory = Callable[..., UnitDetection]
 
-def make_unit(tile_x, tile_y, unit=Units.KNIGHT):
+
+def make_unit(
+    tile_x: int, tile_y: int, unit: Unit = Units.KNIGHT
+) -> UnitDetection:
     return UnitDetection(unit, Position(1.0, tile_x, tile_y))
 
 
 def make_state(
     *,
-    allies=(),
-    enemies=(),
-    elixir=5,
-    left_enemy_hp=1.0,
-    right_enemy_hp=1.0,
-    left_ally_hp=1.0,
-    right_ally_hp=1.0,
-    cards=(),
-    ready=(),
-    screen=ScreenName.IN_GAME,
-):
+    allies: Iterable[UnitDetection] = (),
+    enemies: Iterable[UnitDetection] = (),
+    elixir: int = 5,
+    left_enemy_hp: float = 1.0,
+    right_enemy_hp: float = 1.0,
+    left_ally_hp: float = 1.0,
+    right_ally_hp: float = 1.0,
+    cards: Iterable[Card | None] = (),
+    ready: Iterable[int] = (),
+    screen: ScreenName = ScreenName.IN_GAME,
+) -> State:
     towers = Towers(
         left_enemy_princess=Tower(hp=left_enemy_hp),
         right_enemy_princess=Tower(hp=right_enemy_hp),
@@ -49,12 +57,12 @@ def make_state(
 
 
 @pytest.fixture
-def state_factory():
+def state_factory() -> StateFactory:
     return make_state
 
 
 @pytest.fixture
-def unit_factory():
+def unit_factory() -> UnitFactory:
     return make_unit
 
 

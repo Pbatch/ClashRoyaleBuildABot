@@ -6,8 +6,8 @@ a row of columns across it, the chance of a blank or of each digit (CTC).
 The reading is the best column-by-column path, with repeats merged and
 blanks dropped, so it can be any number of digits, or none.
 
-Tower HP, the timer and elixir each have a model, trained in dev/digits on
-crops drawn from the game's font onto real backgrounds, plus real crops
+Tower HP, the timer and elixir each have a model, trained in
+ClashRoyaleBuildABotResearch's digits/ on crops drawn from the game's font onto real backgrounds, plus real crops
 (train_digits.py for tower HP, train_hud.py for the timer and elixir).
 """
 
@@ -16,7 +16,7 @@ from functools import cache
 
 import numpy as np
 
-from clashroyalebuildabot.detectors.onnx_model import OnnxModel
+from clashroyalebuildabot.detectors.openvino_model import OpenVINOModel
 
 # The model's classes: blank, then these characters.
 CHARS = "0123456789"
@@ -56,7 +56,7 @@ class DigitModel:
         chars: str = CHARS,
         min_confidence: float = MIN_CONFIDENCE,
     ) -> None:
-        self.model = OnnxModel(path)
+        self.model = OpenVINOModel(path)
         self.chars = chars
         self.min_confidence = min_confidence
 

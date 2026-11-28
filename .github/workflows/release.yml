@@ -22,9 +22,9 @@ jobs:
     - run: uv build --out-dir dist
 
     # The tests import the source tree, not the wheel (test.yml runs them),
-    # so this checks what they can't: that the wheel holds the models and
-    # data the bot loads. It runs outside the checkout so the source tree
-    # can't shadow the installed package.
+    # so this checks what they can't: that the wheel holds the data the bot
+    # loads and downloads the pinned models on first run. It runs outside the
+    # checkout so the source tree can't shadow the installed package.
     - name: Check the wheel works installed
       run: |
         uv venv --python 3.12 "$RUNNER_TEMP/venv"

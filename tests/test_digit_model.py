@@ -32,7 +32,7 @@ def digit(d: int) -> int:
     return d + 1  # class 0 is the blank
 
 
-def test_merges_repeats_and_drops_blanks():
+def test_merges_repeats_and_drops_blanks() -> None:
     text, _ = decode(
         probs(
             (BLANK, 0.9),
@@ -46,7 +46,7 @@ def test_merges_repeats_and_drops_blanks():
     assert text == "225"
 
 
-def test_a_digit_is_as_sure_as_its_surest_column():
+def test_a_digit_is_as_sure_as_its_surest_column() -> None:
     # The 2 spans a doubtful column and a sure one; the 5 is the least
     # sure digit.
     _, conf = decode(
@@ -55,27 +55,27 @@ def test_a_digit_is_as_sure_as_its_surest_column():
     assert conf == pytest.approx(0.8)
 
 
-def test_no_number_is_sure():
+def test_no_number_is_sure() -> None:
     assert decode(probs((BLANK, 0.5), (BLANK, 0.99))) == ("", 1.0)
 
 
-def test_reads_a_tower():
+def test_reads_a_tower() -> None:
     assert digit_model.load(MODEL_PATH).read([load(TOWER)]) == [2030]
 
 
-def test_unsure_readings_count_as_no_number():
+def test_unsure_readings_count_as_no_number() -> None:
     # Nothing is ever this sure, so every reading is unsure.
     reader = DigitModel(MODEL_PATH, min_confidence=1.01)
     assert reader.read([load(TOWER)]) == [None]
 
 
-def test_a_crop_too_big_for_the_canvas_fails():
+def test_a_crop_too_big_for_the_canvas_fails() -> None:
     reader = digit_model.load(MODEL_PATH)
     with pytest.raises(ValueError, match="doesn't fit"):
         reader.read([np.zeros((40, 65, 3), np.uint8)])
 
 
-def test_decodes_any_characters():
+def test_decodes_any_characters() -> None:
     # Class i is the (i-1)th character, as for the timer's "+" and ":".
     text, _ = decode(
         probs((12, 0.9), (2, 0.9), (11, 0.9), (6, 0.9), (10, 0.9), classes=13),
@@ -84,5 +84,5 @@ def test_decodes_any_characters():
     assert text == "+1:59"
 
 
-def test_models_are_shared():
+def test_models_are_shared() -> None:
     assert digit_model.load(MODEL_PATH) is digit_model.load(MODEL_PATH)

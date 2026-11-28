@@ -27,9 +27,7 @@ dependencies = [
     "requests==2.34.2",
     "tqdm==4.70.1",
     "pydantic==2.12.5",
-    # Runs on the CPU as it is. The gpu extra adds the NVIDIA libraries it
-    # needs to run on an NVIDIA GPU.
-    "onnxruntime-gpu==1.32.0",
+    "openvino==2026.4.1",
     "fastapi==0.165.0",
     "anyio==4.16.0",
     "uvicorn==0.54.0",
@@ -39,12 +37,10 @@ dependencies = [
     # Serves the API's operations as MCP tools, at /mcp.
     "fastmcp==4.2.6",
 ]
+[project.scripts]
+clashroyalebuildabot = "clashroyalebuildabot.cli:main"
+
 [project.optional-dependencies]
-# The CUDA and cuDNN libraries (about 2 GB), so the unit detector runs on an
-# NVIDIA GPU, several times faster than on the CPU.
-gpu = [
-    "onnxruntime-gpu[cuda,cudnn]==1.32.0",
-]
 dev = [
     "httpx2==2.16.2",
     "pre-commit==4.7.0",
@@ -75,30 +71,16 @@ required-environments = [
 
 [tool.ruff]
 line-length = 79
-# dev/game_data's scripts import each other (game_files) as top-level
-# modules. dev/pyproject.toml says so too, but it isn't committed, so CI
-# needs it here.
-src = [".", "dev/game_data"]
+src = ["."]
 target-version = "py312"
 
 [tool.ruff.lint]
 select = [
     "E", "F", "I", "B", "UP", "SIM", "C4", "RET", "PIE", "PERF", "FURB",
-    "LOG", "G", "ISC", "T20", "W", "TC", "RUF", "PT", "PLW1510", "TID251",
+    "LOG", "G", "ISC", "T20", "W", "TC", "RUF", "PT", "PLW1510",
     "ANN",
 ]
 ignore = ["E501", "E231", "E222"]
-
-[tool.ruff.lint.per-file-ignores]
-# Annotating pytest functions and fixtures adds little.
-"tests/**" = ["ANN"]
-# Developer scripts report what they did with print().
-"dev/**" = ["T20"]
-
-[tool.ruff.lint.flake8-tidy-imports.banned-api]
-# Frames are numpy arrays; Pillow may still be installed by another package,
-# so an import of it would work by accident.
-"PIL".msg = "Frames are numpy arrays; use OpenCV (clashroyalebuildabot.utils.image)."
 
 [tool.ruff.format]
 quote-style = "double"

@@ -8,9 +8,11 @@ on:
 
 jobs:
   linting:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.12"]
     steps:
     - uses: actions/checkout@v4
@@ -36,6 +38,7 @@ jobs:
       run: uv run ty check
 
     - name: Clean up
+      shell: bash
       run: |
         rm -rf build
         rm -rf *.egg-info

@@ -8,11 +8,10 @@ import numpy as np
 from loguru import logger
 
 from clashroyalebuildabot.constants.device_screen import (
-    DISPLAY_DENSITY,
     DISPLAY_HEIGHT,
     DISPLAY_WIDTH,
 )
-from clashroyalebuildabot.constants.paths import ADB_PATH, APP_DIR
+from clashroyalebuildabot.constants.paths import ADB_PATH, DATA_DIR
 from clashroyalebuildabot.game.cards import Card
 from clashroyalebuildabot.install import (
     ADB_VERSION,
@@ -28,13 +27,13 @@ from clashroyalebuildabot.jpeg_screen import (
 from clashroyalebuildabot.utils.error_handling import WikifiedError
 
 
-def parse_wm_setting(output: str, setting: str) -> tuple[str | None, str]:
-    """(override, physical) from ``adb shell wm size`` or ``wm density``,
-    e.g. (None, "1080x2400") or ("240", "420"). Override is None if there's
-    none."""
-    found = dict(re.findall(rf"(Physical|Override) {setting}: (\S+)", output))
+def parse_wm_size(output: str) -> tuple[str | None, str]:
+    """(override, physical) from ``adb shell wm size``,
+    e.g. (None, "1080x2400") or ("720x1280", "1080x2400"). Override is None
+    if there's none."""
+    found = dict(re.findall(r"(Physical|Override) size: (\S+)", output))
     if "Physical" not in found:
-        raise ValueError(f"Can't read the screen {setting} from {output!r}")
+        raise ValueError(f"Can't read the screen size from {output!r}")
     return found.get("Override"), found["Physical"]
 
 
@@ -57,9 +56,9 @@ class Emulator:
 
         # Sends the frames: see jpeg_screen.py.
         self.screen: JpegScreen | None = None
-        # (setting, value) to put back on close: what the device had before
+        # Size value to put back on close: what the device had before
         # _set_display changed it, or "reset" for its own.
-        self._display_restore: list[tuple[str, str]] = []
+        self._display_restore: str | None = None
         # A shell on the device that taps are written to, opened on the
         # first tap. Guarded by the lock, as close() may run on another
         # thread.
@@ -81,38 +80,35 @@ class Emulator:
             raise
 
     def _set_display(self) -> None:
-        """Set the device's screen to the size and density the bot reads it
-        at, remembering what it had to put back on close. Changing them
-        makes the game reload, so they're left alone if already right."""
-        targets = {
-            "size": f"{DISPLAY_WIDTH}x{DISPLAY_HEIGHT}",
-            "density": str(DISPLAY_DENSITY),
-        }
-        for setting, target in targets.items():
-            output = self._run_command(["shell", "wm", setting])
-            override, physical = parse_wm_setting(output, setting)
-            current = override or physical
-            if current == target:
-                continue
-            self._run_command(["shell", "wm", setting, target])
-            self._display_restore.append((setting, override or "reset"))
-            logger.info(
-                f"Set the device's screen {setting} to {target} while the "
-                f"bot runs (it was {current})."
-            )
+        """Set the device's screen to the size the bot reads it at,
+        remembering what it had to put back on close. Changing it makes
+        the game reload, so it's left alone if already right."""
+        target = f"{DISPLAY_WIDTH}x{DISPLAY_HEIGHT}"
+        output = self._run_command(["shell", "wm", "size"])
+        override, physical = parse_wm_size(output)
+        current = override or physical
+        if current == target:
+            return
+        self._run_command(["shell", "wm", "size", target])
+        self._display_restore = override or "reset"
+        logger.info(
+            f"Set the device's screen size to {target} while the "
+            f"bot runs (it was {current})."
+        )
 
     def _restore_display(self) -> None:
         """Undo _set_display. Never raises: it runs as the bot stops."""
-        restore, self._display_restore = self._display_restore, []
-        for setting, value in reversed(restore):
-            try:
-                self._run_command(["shell", "wm", setting, value])
-            except Exception as e:
-                logger.warning(
-                    f"Couldn't put the device's screen {setting} back "
-                    f"({e}). Run `platform-tools/adb shell wm {setting} "
-                    f"{value}` to do it yourself."
-                )
+        value, self._display_restore = self._display_restore, None
+        if value is None:
+            return
+        try:
+            self._run_command(["shell", "wm", "size", value])
+        except Exception as e:
+            logger.warning(
+                f"Couldn't put the device's screen size back "
+                f"({e}). Run `clashroyalebuildabot adb shell wm size "
+                f"{value}` to do it yourself."
+            )
 
     def _check_android_version(self) -> None:
         output = self._run_command(
@@ -200,8 +196,7 @@ class Emulator:
                 "011",
                 f"ADB isn't installed at {ADB_PATH} and installing it "
                 f"failed: {e}. Run "
-                "`uv run python -m clashroyalebuildabot.install` in the "
-                "project folder.",
+                "`clashroyalebuildabot install`.",
             ) from e
 
     def _run_command(self, command: list[str]) -> str:
@@ -211,7 +206,7 @@ class Emulator:
             start_time = time.time()
             result = subprocess.run(
                 command,
-                cwd=APP_DIR,
+                cwd=DATA_DIR,
                 capture_output=True,
                 check=True,
                 text=True,
@@ -233,7 +228,7 @@ class Emulator:
             result = subprocess.run(
                 [ADB_PATH, "-s", self.device_serial, "get-state"],
                 check=False,
-                cwd=APP_DIR,
+                cwd=DATA_DIR,
                 capture_output=True,
                 timeout=10,
             )
@@ -270,22 +265,6 @@ class Emulator:
 
         self._restore_display()
         logger.debug("Emulator closed.")
-
-    def stop_game(self) -> None:
-        self._run_command(
-            ["shell", "am", "force-stop", "com.supercell.clashroyale"]
-        )
-
-    def start_game(self) -> None:
-        self._run_command(
-            [
-                "shell",
-                "am",
-                "start",
-                "-n",
-                "com.supercell.clashroyale/com.supercell.titan.GameApp",
-            ]
-        )
 
     def click(self, x: float, y: float) -> None:
         self.tap_sequence([(x, y)])
@@ -332,7 +311,7 @@ class Emulator:
         # -T: no terminal, so the shell runs each line it reads from stdin.
         return subprocess.Popen(
             [ADB_PATH, "-s", self.device_serial, "shell", "-T"],
-            cwd=APP_DIR,
+            cwd=DATA_DIR,
             stdin=subprocess.PIPE,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -406,6 +385,7 @@ class Emulator:
         return None
 
     def load_deck(self, cards: Sequence[Card]) -> None:
+        """Open a Clash Royale copy-deck link on the device."""
         id_str = ";".join([str(card.id_) for card in cards])
         slot_str = ";".join("0" for _ in range(len(cards)))
         url = "&".join(
@@ -429,4 +409,3 @@ class Emulator:
                 f"'{url}'",
             ]
         )
-        input("Press a key when you've finished copying the deck ")
