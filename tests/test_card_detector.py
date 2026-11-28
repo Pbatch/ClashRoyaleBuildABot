@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from pathlib import Path
 
 import cv2
@@ -14,7 +15,8 @@ from clashroyalebuildabot.game.cards import Card, Cards
 from clashroyalebuildabot.utils.image import load, resize
 
 # The art of the cards these tests draw. The bot ships only the art's
-# vectors; the rest of the art is kept by maintainers (see dev/cards).
+# vectors; the rest of the art is kept by maintainers (see
+# ClashRoyaleBuildABotResearch's cards/).
 ART_DIR = Path(__file__).parent / "data" / "cards"
 # How the game greys a card the player can't afford, from the art's
 # brightness, as (scale, offset): washed out, and in the darker wedge.
@@ -33,23 +35,23 @@ DECK = [
 ]
 
 
-def test_does_not_modify_the_given_cards():
+def test_does_not_modify_the_given_cards() -> None:
     cards = list(DECK)
     CardDetector(cards)
     assert cards == DECK
 
 
-def test_adds_an_empty_slot_for_each_hand_position():
+def test_adds_an_empty_slot_for_each_hand_position() -> None:
     detector = CardDetector(DECK)
     assert detector.cards == DECK + [None] * CardDetector.HAND_SIZE
 
 
-def test_accepts_a_tuple():
+def test_accepts_a_tuple() -> None:
     detector = CardDetector(tuple(DECK))
     assert detector.cards[: len(DECK)] == DECK
 
 
-def test_every_card_has_an_embedding():
+def test_every_card_has_an_embedding() -> None:
     arts = [EMPTY_ART, *(card.name for card in Cards.all())]
     missing = [art for art in arts if art not in art_embeddings()]
     assert not missing
@@ -58,20 +60,20 @@ def test_every_card_has_an_embedding():
 @pytest.mark.parametrize(
     "path", sorted(ART_DIR.glob("*.jpg")), ids=lambda p: p.stem
 )
-def test_embeddings_match_the_art(path):
+def test_embeddings_match_the_art(path: Path) -> None:
     """The shipped vectors are the model's, for this art: so the vectors
     and the model belong together."""
     (vector,) = CardDetector(DECK).embed([load(str(path))])
     assert float(vector @ art_embeddings()[path.stem]) > 0.999
 
 
-def test_unknown_card_fails_clearly():
+def test_unknown_card_fails_clearly() -> None:
     unknown = Card("not_a_card", cost=1, id_=0)
     with pytest.raises(Exception, match="No card embedding for not_a_card"):
         CardDetector([*DECK[:7], unknown])
 
 
-def card_art(name, look, size):
+def card_art(name: str, look: str, size: tuple[int, int]) -> np.ndarray:
     """A card's art as the game draws it: "colour", "grey" (can't be
     afforded, with the wedge over the whole card) or "washed" (can't be
     afforded, no wedge yet)."""
@@ -84,7 +86,7 @@ def card_art(name, look, size):
     return cv2.cvtColor(grey, cv2.COLOR_GRAY2RGB)
 
 
-def screenshot(slots):
+def screenshot(slots: Iterable[tuple[str, str]]) -> np.ndarray:
     """A 368x652 frame on the blue hand panel, with each (art name, look)
     pasted into its box in CARD_BOXES."""
     image = np.full((652, 368, 3), (30, 110, 200), np.uint8)
@@ -95,7 +97,7 @@ def screenshot(slots):
     return image
 
 
-def test_reads_the_hand_and_which_cards_are_ready():
+def test_reads_the_hand_and_which_cards_are_ready() -> None:
     image = screenshot(
         [
             ("musketeer", "colour"),
@@ -118,7 +120,7 @@ def test_reads_the_hand_and_which_cards_are_ready():
     assert ready == [0, 3]
 
 
-def test_reads_washed_out_cards():
+def test_reads_washed_out_cards() -> None:
     image = screenshot(
         [
             ("cannon", "colour"),
@@ -139,7 +141,7 @@ def test_reads_washed_out_cards():
     assert ready == []
 
 
-def test_reads_an_evolved_card_as_its_card():
+def test_reads_an_evolved_card_as_its_card() -> None:
     image = screenshot(
         [
             ("musketeer", "colour"),
@@ -153,7 +155,7 @@ def test_reads_an_evolved_card_as_its_card():
     assert cards[1] == Cards.ARCHERS
 
 
-def test_reset_forgets_the_last_hand():
+def test_reset_forgets_the_last_hand() -> None:
     detector = CardDetector(DECK)
     detector.run(
         screenshot(

@@ -7,11 +7,12 @@ from clashroyalebuildabot.constants.device_screen import (
     LEFT_PRINCESS_TILES,
     RIGHT_PRINCESS_TILES,
 )
+from tests.conftest import StateFactory
 
 OPEN_ALLY_TILES = [t for t in ALLY_TILES if tuple(t) not in ALLY_TOWER_TILES]
 
 
-def test_nothing_goes_under_our_towers(state_factory):
+def test_nothing_goes_under_our_towers(state_factory: StateFactory) -> None:
     # 3x3 under each princess tower, 4x4 under the king.
     assert len(ALLY_TOWER_TILES) == 9 + 9 + 16
     tiles = placeable_tiles(state_factory())
@@ -22,11 +23,13 @@ def test_nothing_goes_under_our_towers(state_factory):
         assert tile in tiles
 
 
-def test_spells_can_still_target_our_towers():
+def test_spells_can_still_target_our_towers() -> None:
     assert [3, 6] in ALL_TILES
 
 
-def test_only_ally_tiles_while_both_towers_stand(state_factory):
+def test_only_ally_tiles_while_both_towers_stand(
+    state_factory: StateFactory,
+) -> None:
     state = state_factory(left_enemy_hp=0.5, right_enemy_hp=0.5)
     assert placeable_tiles(state) == OPEN_ALLY_TILES
 
@@ -40,13 +43,16 @@ def test_only_ally_tiles_while_both_towers_stand(state_factory):
     ],
 )
 def test_destroyed_towers_unlock_tiles(
-    state_factory, left_hp, right_hp, extra
-):
+    state_factory: StateFactory,
+    left_hp: float,
+    right_hp: float,
+    extra: list[list[int]],
+) -> None:
     state = state_factory(left_enemy_hp=left_hp, right_enemy_hp=right_hp)
     assert placeable_tiles(state) == OPEN_ALLY_TILES + extra
 
 
-def test_does_not_mutate_ally_tiles(state_factory):
+def test_does_not_mutate_ally_tiles(state_factory: StateFactory) -> None:
     """Regression: ALLY_TILES used to grow on every step after a tower fell."""
     original = [list(tile) for tile in ALLY_TILES]
     state = state_factory(left_enemy_hp=0, right_enemy_hp=0)

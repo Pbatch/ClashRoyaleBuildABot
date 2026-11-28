@@ -6,8 +6,8 @@ There are two ways to run it:
 
 | Command | What you get |
 |---|---|
-| `uv run python main.py` | The bot's controls, a map of the arena, battle state, the opponent's cards seen so far, settings and logs open in your browser. |
-| `uv run python main.py --headless` | The same, but no browser is opened. Use it on a machine with no screen, or when only scripts control the bot. |
+| `clashroyalebuildabot` | The bot's controls, a map of the arena, battle state, the opponent's cards seen so far, settings and logs open in your browser. |
+| `clashroyalebuildabot --headless` | The same, but no browser is opened. Use it on a machine with no screen, or when only scripts control the bot. |
 
 Both start the API at `http://127.0.0.1:8000/api`, and serve the browser UI at `http://127.0.0.1:8000/`. Open `http://127.0.0.1:8000/docs` in a browser for an interactive page that lists every endpoint and lets you try them.
 
@@ -21,6 +21,8 @@ They also serve the same API to AI agents, as an MCP server at `http://127.0.0.1
 | `--host` | `127.0.0.1` | Address the API listens on. |
 | `--port` | `8000` | Port the API listens on. |
 
+Run from the source code, use `uv run python main.py` in place of `clashroyalebuildabot`, with the same options.
+
 > **The API has no password.** Anyone who can reach it can start the bot and change its settings. By default it only listens on `127.0.0.1`, so only programs on the same machine can reach it. Only use `--host 0.0.0.0` (or another address) on a network you trust. The bot prints a warning when you do.
 
 ### Running headless
@@ -28,7 +30,7 @@ They also serve the same API to AI agents, as an MCP server at `http://127.0.0.1
 1. Make sure your `config.yaml` has the right `adb.device_serial` (see [Configuration](bot-installation.md#configuration)), or set it through the API as shown below.
 2. Start the bot:
    ```bash
-   uv run python main.py --headless
+   clashroyalebuildabot --headless
    ```
 3. Start playing:
    ```bash
@@ -88,9 +90,9 @@ Two [WebSocket](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API)
   ```
 - **`/api/frames`** sends each annotated screenshot as a JPEG image. It only sends frames while `visuals.show_images` is on. A slow connection skips frames instead of slowing the bot down.
 
-For example, this prints every event. It uses the `websockets` library, which is installed with the bot:
+For example, this prints every event. It uses the `websockets` library, which `uv run --with` fetches:
 ```bash
-uv run python -c '
+uv run --with websockets python -c '
 import asyncio, websockets
 
 async def main():
@@ -103,7 +105,7 @@ asyncio.run(main())
 ```
 And this saves the next frame as `frame.jpg`:
 ```bash
-uv run python -c '
+uv run --with websockets python -c '
 import asyncio, websockets
 
 async def main():
@@ -199,7 +201,7 @@ Troops and buildings can only go on your half, apart from the tiles under your o
 - `null` inside `battle` means "not read yet". A tower's `hp` is `null` until its health bar is first read, and a king tower's stays `null` until it's first hit, since it shows no health bar before then. Use `destroyed` to tell whether a tower is standing.
 - A hand card is `playable` when the game shows it in colour (not greyed out) and the elixir read covers its cost. That's when `POST /api/play` will take it.
 - **Detections are noisy.** They come from the unit detector, so units can flicker in and out between frames, and a swarm may be miscounted. `conf` is the detector's confidence, from 0 to 1. Look at a few frames before you react to a single detection.
-- `opponent_cards` are the opponent's cards seen so far this battle, in the order they were first seen. They're worked out from the units the opponent puts down, once a unit has been seen in two separate plays (so a unit misread for a moment doesn't add a card), so spells never show up, and a unit several cards make (a goblin could be Goblins, Goblin Gang, Goblin Barrel or Goblin Drill) only names its card once one of those is known. Enemy units are named in favour of these cards, and once all eight are known, only from them.
+- `opponent_cards` are the opponent's cards seen so far this battle, in the order they were first seen. They're worked out from the units the opponent puts down, once a unit has been seen in two separate plays (so a unit misread for a moment doesn't add a card), so spells never show up, and a unit several cards make (a goblin could be Goblins, Goblin Gang, Goblin Barrel, Goblin Drill and more) only names its card once one of those is known. Enemy units are named in favour of these cards, and once all eight are known, only from them.
 - `elixir_rate` is how fast elixir comes in now: one every 2.8 seconds, then double (1.4 s) from the last minute of regulation time, then triple (0.93 s) for the last minute of overtime. It comes from the timer, so it's `null` until the timer has been read.
 - `pending_play` is the card the bot last tapped, while the screen doesn't yet show it played. Nothing else can be played until it does, or about a second passes (`ingame.play_action`).
 
@@ -253,7 +255,7 @@ $ curl "http://127.0.0.1:8000/api/units/knight?level=11"
 - **Damage** is per hit, or per wave for spells with several (Arrows). Spells that do their damage over time, like Poison and Earthquake, have `null` damage for now.
 - **Tower stats** (`tower_stats` in `/api/meta`) are for level 1 only: towers grow with level by a table the game files the bot reads don't include. The bot carries the towers' full HP for levels 1 to 14 itself, to work out each side's level and an untouched king tower's HP.
 
-The numbers come from the game's own files. Stats that grow with level are the level-1 value times the game's multiplier for that level, rounded down. That rule matches all 4,945 per-level values in RoyaleAPI's public data, and the Knight matches its published level-11 stats. The base values are as current as the game files they were exported from, which are newer than RoyaleAPI's data (October 2023), so the two differ wherever a card has been rebalanced since. They're exported by `dev/game_data/export_game_data.py`; after a game update, re-run it to bring them up to date.
+The numbers come from the game's own files. Stats that grow with level are the level-1 value times the game's multiplier for that level, rounded down. That rule matches all 4,945 per-level values in RoyaleAPI's public data, and the Knight matches its published level-11 stats. The base values are as current as the game files they were exported from, which are newer than RoyaleAPI's data (October 2023), so the two differ wherever a card has been rebalanced since. They're exported by `game_data/export_game_data.py` in the maintainers' research repo, ClashRoyaleBuildABotResearch; after a game update, re-run it to bring them up to date. The bot's own cards and units (`Cards`, `Units`), with each card's cost, id, where it can go and the units it can put in the arena, are built from the same file.
 
 ### A complete example
 

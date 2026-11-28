@@ -8,9 +8,11 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.12"]
     steps:
     - uses: actions/checkout@v4
@@ -25,6 +27,9 @@ jobs:
 
     - name: Install dependencies
       run: uv sync --extra dev
+
+    - name: Download models
+      run: uv run python -c "from clashroyalebuildabot.install import install_models; install_models()"
 
     - name: Run pytest
       # Several tests use threads; fail fast rather than hang if one deadlocks.

@@ -8,8 +8,8 @@ from clashroyalebuildabot.emulator import Emulator
     [(True, []), (False, [["kill-server"], ["start-server"]])],
 )
 def test_server_only_restarts_when_device_unreachable(
-    monkeypatch, reachable, expected
-):
+    monkeypatch: pytest.MonkeyPatch, reachable: bool, expected: list[list[str]]
+) -> None:
     emulator = Emulator.__new__(Emulator)
     commands = []
     monkeypatch.setattr(emulator, "_device_reachable", lambda: reachable)

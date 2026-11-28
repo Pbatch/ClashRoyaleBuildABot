@@ -4,7 +4,8 @@ There's no seeing the opponent's hand, so their deck is learnt the way a
 player learns it: a unit of theirs that has been seen as the same unit for
 a while names the card that played it. Most units come from one card; a unit
 several cards make (a goblin: Goblins, Goblin Gang, Goblin Barrel, Goblin
-Drill) stays unresolved until a card of theirs that makes it is known.
+Drill and more) stays unresolved until a card of theirs that makes it is
+known.
 
 Spells leave no units, so they're never known, and the deck is rarely
 complete: it's complete once the cards known and the fewest cards that

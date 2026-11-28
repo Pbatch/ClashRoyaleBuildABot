@@ -70,7 +70,11 @@ from clashroyalebuildabot.api.schemas import StateOut
 from clashroyalebuildabot.api.security import SameOriginOnly, is_loopback
 from clashroyalebuildabot.bot.bot import Observation
 from clashroyalebuildabot.bot.controller import BotController
-from clashroyalebuildabot.constants.paths import LOGO_PATH, WEB_UI_PATH
+from clashroyalebuildabot.constants.paths import (
+    LOGO_PATH,
+    WEB_DIR,
+    WEB_UI_PATH,
+)
 
 
 async def _pump(
@@ -223,6 +227,19 @@ def create_app(
     @app.get("/", include_in_schema=False)
     def web_ui() -> FileResponse:
         return FileResponse(WEB_UI_PATH, media_type="text/html")
+
+    @app.get("/style.css", include_in_schema=False)
+    def web_css() -> FileResponse:
+        return FileResponse(
+            os.path.join(WEB_DIR, "style.css"), media_type="text/css"
+        )
+
+    @app.get("/app.js", include_in_schema=False)
+    def web_js() -> FileResponse:
+        return FileResponse(
+            os.path.join(WEB_DIR, "app.js"),
+            media_type="application/javascript",
+        )
 
     @app.get("/logo.png", include_in_schema=False)
     def logo() -> Response:

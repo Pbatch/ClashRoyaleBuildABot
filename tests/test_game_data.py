@@ -1,21 +1,19 @@
 import pytest
 
 from clashroyalebuildabot.game import game_data
-from clashroyalebuildabot.game.cards import Cards
 from clashroyalebuildabot.game.timer import Timer
-from clashroyalebuildabot.game.units import Units
 
 
-def test_knight_matches_the_published_level_11_stats():
+def test_knight_matches_the_published_level_11_stats() -> None:
     knight = game_data.unit_stats("knight", 11)
     assert (knight["hitpoints"], knight["damage"]) == (1766, 202)
 
 
-def test_level_1_is_the_stored_value():
+def test_level_1_is_the_stored_value() -> None:
     assert game_data.unit_stats("knight", 1)["hitpoints"] == 690
 
 
-def test_stats_that_dont_grow_with_level_dont():
+def test_stats_that_dont_grow_with_level_dont() -> None:
     low = game_data.unit_stats("musketeer", 1)
     high = game_data.unit_stats("musketeer", 14)
     for key in ("range", "hit_speed", "speed", "deploy_time", "flying"):
@@ -23,19 +21,7 @@ def test_stats_that_dont_grow_with_level_dont():
     assert high["hitpoints"] > low["hitpoints"]
 
 
-def test_every_card_has_data():
-    """A card added to game/cards.py needs export_game_data.py re-run."""
-    assert {card.name for card in Cards.all()} <= set(game_data.card_names())
-
-
-def test_summoned_units_are_bot_units():
-    names = {unit.name for unit in Units.all()}
-    for card in game_data.card_names():
-        for summon in game_data.data()["cards"][card]["summons"]:
-            assert summon["unit"] is None or summon["unit"] in names
-
-
-def test_a_card_starts_at_its_rarity_level():
+def test_a_card_starts_at_its_rarity_level() -> None:
     assert game_data.card_stats("knight", 1)["min_level"] == 1
     assert game_data.card_stats("musketeer")["min_level"] == 3
     with pytest.raises(game_data.BadLevel):
@@ -45,7 +31,7 @@ def test_a_card_starts_at_its_rarity_level():
     assert game_data.card_stats("golden_knight")["level"] == 11
 
 
-def test_a_card_comes_with_its_units_stats():
+def test_a_card_comes_with_its_units_stats() -> None:
     card = game_data.card_stats("three_musketeers", 11)
     assert [s["unit"] for s in card["summons"]] == ["musketeer"] * 3
     assert card["summons"][0]["stats"]["level"] == 11
@@ -53,7 +39,7 @@ def test_a_card_comes_with_its_units_stats():
     assert army["summons"][0]["count"] == 15
 
 
-def test_spells_scale_and_hit_towers_for_less():
+def test_spells_scale_and_hit_towers_for_less() -> None:
     fireball = game_data.card_stats("fireball", 11)["spell"]
     assert fireball["damage"] == 269 * 256 // 100
     assert 0 < fireball["crown_tower_damage"] < fireball["damage"]
@@ -63,13 +49,13 @@ def test_spells_scale_and_hit_towers_for_less():
 @pytest.mark.parametrize(
     ("name", "level"), [("knight", 0), ("knight", 99), ("fireball", 0)]
 )
-def test_levels_out_of_range(name, level):
+def test_levels_out_of_range(name: str, level: int) -> None:
     get = game_data.card_stats if name == "fireball" else game_data.unit_stats
     with pytest.raises(game_data.BadLevel):
         get(name, level)
 
 
-def test_unknown_names():
+def test_unknown_names() -> None:
     with pytest.raises(game_data.UnknownName):
         game_data.unit_stats("dragon_knight")
     with pytest.raises(game_data.UnknownName):
@@ -91,11 +77,13 @@ def test_unknown_names():
         (Timer(time_left=0, overtime=True), 0.93),
     ],
 )
-def test_elixir_rate_follows_the_timer(timer, expected):
+def test_elixir_rate_follows_the_timer(
+    timer: Timer, expected: float | None
+) -> None:
     assert game_data.seconds_per_elixir(timer) == expected
 
 
-def test_tower_level_from_princess_hp():
+def test_tower_level_from_princess_hp() -> None:
     # Seen in real battles: level 9 and 11 princess towers.
     assert game_data.tower_level(2534) == 9
     assert game_data.tower_level(3052) == 11

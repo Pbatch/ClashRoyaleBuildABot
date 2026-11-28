@@ -16,8 +16,8 @@ nav = [
   { "Home" = "README.md" },
   { "Get started" = [
     { "Set up your Android device" = "emulator-setup.md" },
-    { "Install uv and Git" = "uv-and-git-setup.md" },
     { "Install and configure the bot" = "bot-installation.md" },
+    { "Connect a phone" = "phone-connection.md" },
   ] },
   { "Run the bot" = [
     { "The web UI and the HTTP API" = "headless-and-api.md" },

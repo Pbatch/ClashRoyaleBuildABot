@@ -2,6 +2,39 @@
 
 Hello and welcome to the bot development tutorial.
 
+## Setting up
+
+To write actions for your own deck or change the bot, run it from the source code rather than [installing it](bot-installation.md). You'll need [uv](bot-installation.md#step-1-install-uv) and Git.
+
+1. **Install Git.** Run `git --version` to check whether it's installed. On Windows, install [Git for Windows](https://git-scm.com/download/win), or run `winget install --id Git.Git -e`. On Linux, install the `git` package with your package manager (for example `sudo apt install git`).
+2. **Clone the repository** and enter it:
+   ```bash
+   git clone https://github.com/Pbatch/ClashRoyaleBuildABot.git
+   cd ClashRoyaleBuildABot
+   ```
+3. **Install the dependencies**, with the dev tools:
+   ```bash
+   uv sync --extra dev
+   uv run pre-commit install
+   ```
+4. **Download ADB and the models** (optional — the bot also downloads them automatically on first run):
+   ```bash
+   uv run python main.py install
+   ```
+5. **Run the tests:**
+   ```bash
+   uv run pytest
+   ```
+6. **Start the bot** with the deck in `main.py`:
+   ```bash
+   uv run python main.py
+   ```
+   It takes the same options as the installed `clashroyalebuildabot` command, such as `--headless`. Run from the source code, the bot keeps `config.yaml`, `debug/`, `models/` and its copy of ADB in the project folder, so the ADB command is `uv run python main.py adb devices`.
+
+To update, run `git pull` and then `uv sync --extra dev`.
+
+## How the bot plays
+
 Each step the `Bot` (`clashroyalebuildabot/bot/bot.py`) does the following:
 
 1.) Calculate the `State` of the game (`clashroyalebuildabot/game/state.py`).
@@ -72,19 +105,18 @@ I used the tile-map to work out which squares are in front of each bridge. The b
 
 For common behaviours, you can inherit from the generic actions in `clashroyalebuildabot/actions/generic` instead of writing `calculate_score` yourself. For example, the bundled `MinipekkaAction` inherits from `BridgeAction`, and `KnightAction` from `DefenseAction`.
 
-3.) Once you've written an action for each card, list them in `main.py`. You need exactly 8 actions, one for each card in your deck.
+3.) To play a different deck with the built-in actions (any card without a dedicated action in `clashroyalebuildabot/actions` falls back to a generic spell, building, or troop action), change `bot.deck` in `config.yaml` or the web UI. Once you've written custom actions of your own, list all 8 of them in `ACTIONS` in `main.py` (leaving `ACTIONS = None` uses `bot.deck`).
 ```python
-def main() -> None:
-    actions = [
-        ArchersAction,
-        GoblinBarrelAction,
-        BabyDragonAction,
-        CannonAction,
-        KnightAction,
-        MinipekkaAction,
-        MusketeerAction,
-        WitchAction,
-    ]
+ACTIONS: list[type[Action]] = [
+    ArchersAction,
+    GoblinBarrelAction,
+    BabyDragonAction,
+    CannonAction,
+    KnightAction,
+    MinipekkaAction,
+    MusketeerAction,
+    WitchAction,
+]
 ```
 Then start the bot with `uv run python main.py` and press start in the web UI that opens in your browser.
 

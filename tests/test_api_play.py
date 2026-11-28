@@ -5,6 +5,8 @@ import dataclasses
 import functools
 import json
 import time
+from collections.abc import Callable, Sequence
+from typing import Literal
 
 import numpy as np
 import pytest
@@ -15,11 +17,15 @@ from clashroyalebuildabot.api import EventHub, create_app
 from clashroyalebuildabot.bot.bot import Bot
 from clashroyalebuildabot.bot.controller import BotController
 from clashroyalebuildabot.game import ScreenName
-from clashroyalebuildabot.game.cards import Cards
+from clashroyalebuildabot.game.cards import Card, Cards
+from clashroyalebuildabot.game.state import State
 from clashroyalebuildabot.game.timer import Timer
-from tests.conftest import make_state
+from tests.conftest import UnitFactory, make_state
 from tests.test_api import LOCAL, LOCAL_WS, wait_until
 from tests.test_bot_lifecycle import ACTIONS, FakeVisualizer, make_config
+
+type Policy = Literal["builtin", "external"]
+type MakeClient = Callable[..., TestClient]
 
 # The next card, then the hand: knight (3), archers (3), witch (5), cannon (3).
 HAND = [
@@ -32,50 +38,58 @@ HAND = [
 
 
 class Device:
-    def __init__(self):
-        self.taps = []
+    def __init__(self) -> None:
+        self.taps: list[list[tuple[float, float]]] = []
 
-    def take_screenshot(self):
+    def take_screenshot(self) -> np.ndarray:
         time.sleep(0.005)
         return np.zeros((4, 4, 3), np.uint8)
 
-    def tap_sequence(self, points):
+    def tap_sequence(self, points: Sequence[tuple[float, float]]) -> None:
         self.taps.append(list(points))
 
-    def click(self, x, y):
+    def click(self, x: float, y: float) -> None:
         pass
 
-    def load_deck(self, cards):
+    def load_deck(self, cards: Sequence[Card]) -> None:
         pass
 
-    def close(self):
+    def close(self) -> None:
         pass
 
 
 class StateReader:
-    def __init__(self):
+    def __init__(self) -> None:
         self.state = make_state(cards=HAND, ready=[0, 1, 2, 3], elixir=4)
+        self.plays: list[tuple[Card, int, int, float]] = []
 
-    def run(self, image):
+    def run(self, image: np.ndarray) -> State:
         return self.state
 
-    def close(self):
+    def record_play(
+        self, card: Card, tile_x: int, tile_y: int, now: float
+    ) -> None:
+        self.plays.append((card, tile_x, tile_y, now))
+
+    def close(self) -> None:
         pass
 
 
 @pytest.fixture
-def device():
+def device() -> Device:
     return Device()
 
 
 @pytest.fixture
-def reader():
+def reader() -> StateReader:
     return StateReader()
 
 
 @pytest.fixture
-def make_client(monkeypatch, device, reader):
-    def make(policy="external"):
+def make_client(
+    monkeypatch: pytest.MonkeyPatch, device: Device, reader: StateReader
+) -> MakeClient:
+    def make(policy: Policy = "external") -> TestClient:
         monkeypatch.setattr(
             controller_module,
             "Bot",
@@ -94,12 +108,14 @@ def make_client(monkeypatch, device, reader):
     return make
 
 
-def start(client):
+def start(client: TestClient) -> None:
     assert client.post("/api/start").status_code == 200
     wait_until(lambda: client.get("/api/state").status_code == 200)
 
 
-def test_meta_describes_the_grid_deck_and_cards(make_client):
+def test_meta_describes_the_grid_deck_and_cards(
+    make_client: MakeClient,
+) -> None:
     with make_client() as client:
         meta = client.get("/api/meta").json()
     assert (meta["grid"]["width"], meta["grid"]["height"]) == (18, 32)
@@ -133,12 +149,14 @@ def test_meta_describes_the_grid_deck_and_cards(make_client):
     assert meta["policy"] == "external"
 
 
-def test_no_state_until_the_bot_reads_a_frame(make_client):
+def test_no_state_until_the_bot_reads_a_frame(make_client: MakeClient) -> None:
     with make_client() as client:
         assert client.get("/api/state").status_code == 404
 
 
-def test_state_is_plain_json(make_client, reader, unit_factory):
+def test_state_is_plain_json(
+    make_client: MakeClient, reader: StateReader, unit_factory: UnitFactory
+) -> None:
     reader.state = make_state(
         cards=HAND,
         ready=[0, 2],
@@ -191,7 +209,12 @@ def test_state_is_plain_json(make_client, reader, unit_factory):
         (ScreenName.UNKNOWN, "unknown"),
     ],
 )
-def test_no_battle_outside_a_battle(make_client, reader, screen, shown):
+def test_no_battle_outside_a_battle(
+    make_client: MakeClient,
+    reader: StateReader,
+    screen: ScreenName,
+    shown: str,
+) -> None:
     reader.state = make_state(screen=screen)
     with make_client() as client:
         start(client)
@@ -200,7 +223,7 @@ def test_no_battle_outside_a_battle(make_client, reader, screen, shown):
     assert state["battle"] is None
 
 
-def test_actions_list_where_each_card_can_go(make_client):
+def test_actions_list_where_each_card_can_go(make_client: MakeClient) -> None:
     with make_client() as client:
         start(client)
         actions = client.get("/api/actions").json()
@@ -211,7 +234,9 @@ def test_actions_list_where_each_card_can_go(make_client):
     assert [9, 25] not in cards["knight"]["tiles"]
 
 
-def test_a_play_is_tapped_and_then_pending(make_client, device):
+def test_a_play_is_tapped_and_then_pending(
+    make_client: MakeClient, device: Device
+) -> None:
     with make_client() as client:
         start(client)
         response = client.post(
@@ -236,6 +261,24 @@ def test_a_play_is_tapped_and_then_pending(make_client, device):
     assert len(device.taps) == 1
 
 
+def test_landed_play_is_recorded_on_state_reader(
+    make_client: MakeClient, reader: StateReader
+) -> None:
+    with make_client() as client:
+        start(client)
+        response = client.post(
+            "/api/play", json={"hand_index": 0, "tile_x": 9, "tile_y": 5}
+        )
+        assert response.status_code == 200
+        assert reader.plays == []
+
+        # Frame now shows elixir spent: the play has landed.
+        reader.state = dataclasses.replace(reader.state, elixir=1)
+        wait_until(lambda: len(reader.plays) == 1)
+    card, tile_x, tile_y, _ = reader.plays[0]
+    assert (card, tile_x, tile_y) == (Cards.KNIGHT, 9, 5)
+
+
 @pytest.mark.parametrize(
     ("play", "reason"),
     [
@@ -248,8 +291,8 @@ def test_a_play_is_tapped_and_then_pending(make_client, device):
     ],
 )
 def test_illegal_plays_are_refused_with_a_reason(
-    make_client, device, play, reason
-):
+    make_client: MakeClient, device: Device, play: dict[str, int], reason: str
+) -> None:
     with make_client() as client:
         start(client)
         response = client.post("/api/play", json=play)
@@ -258,7 +301,9 @@ def test_illegal_plays_are_refused_with_a_reason(
     assert device.taps == []
 
 
-def test_a_play_on_an_old_frame_is_stale(make_client, device):
+def test_a_play_on_an_old_frame_is_stale(
+    make_client: MakeClient, device: Device
+) -> None:
     with make_client() as client:
         start(client)
         frame = client.get("/api/state").json()["frame"]
@@ -277,7 +322,7 @@ def test_a_play_on_an_old_frame_is_stale(make_client, device):
     assert device.taps == []
 
 
-def test_out_of_range_plays_are_invalid(make_client):
+def test_out_of_range_plays_are_invalid(make_client: MakeClient) -> None:
     with make_client() as client:
         response = client.post(
             "/api/play", json={"hand_index": 4, "tile_x": 0, "tile_y": 0}
@@ -285,7 +330,9 @@ def test_out_of_range_plays_are_invalid(make_client):
     assert response.status_code == 422
 
 
-def test_no_plays_outside_a_battle(make_client, reader, device):
+def test_no_plays_outside_a_battle(
+    make_client: MakeClient, reader: StateReader, device: Device
+) -> None:
     reader.state = make_state(screen=ScreenName.LOBBY)
     with make_client() as client:
         start(client)
@@ -299,7 +346,7 @@ def test_no_plays_outside_a_battle(make_client, reader, device):
     assert device.taps == []
 
 
-def test_no_plays_while_stopped_or_paused(make_client):
+def test_no_plays_while_stopped_or_paused(make_client: MakeClient) -> None:
     play = {"hand_index": 0, "tile_x": 9, "tile_y": 5}
     with make_client() as client:
         assert client.post("/api/play", json=play).json()["reason"] == (
@@ -315,7 +362,9 @@ def test_no_plays_while_stopped_or_paused(make_client):
         )
 
 
-def test_the_builtin_policy_refuses_client_plays(make_client):
+def test_the_builtin_policy_refuses_client_plays(
+    make_client: MakeClient,
+) -> None:
     with make_client(policy="builtin") as client:
         start(client)
         assert client.get("/api/actions").json()["blocked_by"] == (
@@ -327,7 +376,7 @@ def test_the_builtin_policy_refuses_client_plays(make_client):
     assert response.json()["reason"] == "builtin_policy"
 
 
-def test_states_stream(make_client):
+def test_states_stream(make_client: MakeClient) -> None:
     with make_client() as client:
         start(client)
         with client.websocket_connect(LOCAL_WS + "/api/states") as ws:
@@ -337,7 +386,7 @@ def test_states_stream(make_client):
     assert second["frame"] > first["frame"]
 
 
-def test_unit_stats_at_a_level(make_client):
+def test_unit_stats_at_a_level(make_client: MakeClient) -> None:
     with make_client() as client:
         knight = client.get("/api/units/knight", params={"level": 11}).json()
         assert (knight["hitpoints"], knight["damage"]) == (1766, 202)
@@ -348,7 +397,7 @@ def test_unit_stats_at_a_level(make_client):
         assert response.status_code == 422
 
 
-def test_card_stats_with_their_units(make_client):
+def test_card_stats_with_their_units(make_client: MakeClient) -> None:
     with make_client() as client:
         card = client.get("/api/cards/witch", params={"level": 11}).json()
         assert card["summons"][0]["stats"]["spawns"]["unit"] == "skeleton"
@@ -359,7 +408,7 @@ def test_card_stats_with_their_units(make_client):
         assert response.status_code == 422
 
 
-def test_meta_has_elixir_and_tower_stats(make_client):
+def test_meta_has_elixir_and_tower_stats(make_client: MakeClient) -> None:
     with make_client() as client:
         meta = client.get("/api/meta").json()
     assert meta["elixir"]["phases"][0] == {
@@ -371,7 +420,9 @@ def test_meta_has_elixir_and_tower_stats(make_client):
     assert meta["default_level"] == 11
 
 
-def test_state_has_the_elixir_rate(make_client, reader):
+def test_state_has_the_elixir_rate(
+    make_client: MakeClient, reader: StateReader
+) -> None:
     reader.state = make_state(cards=HAND, ready=[0], elixir=4)
     reader.state = dataclasses.replace(
         reader.state, timer=Timer(time_left=30, overtime=True)

@@ -14,6 +14,7 @@ from clashroyalebuildabot.detectors.unit_detector import UnitDetector
 from clashroyalebuildabot.detectors.unit_tracker import UnitTracker
 from clashroyalebuildabot.game import ScreenName, State
 from clashroyalebuildabot.game.cards import DECK_SIZE, Card
+from clashroyalebuildabot.install import ensure_models
 from clashroyalebuildabot.utils.error_handling import WikifiedError
 
 # Screens that only come between battles, so a battle has ended.
@@ -34,6 +35,8 @@ class StateReader:
             )
 
         self.cards = cards
+
+        ensure_models()
 
         self.card_detector = CardDetector(self.cards)
         self.elixir_reader = ElixirReader()
@@ -122,6 +125,13 @@ class StateReader:
             ready=[],
             screen=screen,
         )
+
+    def record_play(
+        self, card: Card, tile_x: int, tile_y: int, now: float
+    ) -> None:
+        """Tell the unit tracker that ``card`` just landed on
+        ``(tile_x, tile_y)`` at time ``now`` (seconds)."""
+        self.unit_tracker.record_play(card, tile_x, tile_y, now)
 
     def close(self) -> None:
         """Nothing to release: every part reads frames as they come, with no

@@ -3,6 +3,7 @@
   "archer_queen": {
    "cost": 5,
    "game_name": "ArcherQueen",
+   "id": 26000072,
    "rarity": "champion",
    "summons": [
     {
@@ -11,11 +12,16 @@
      "unit": "archer_queen"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "archer_queen"
+   ]
   },
   "archers": {
    "cost": 3,
    "game_name": "Archer",
+   "id": 26000001,
    "rarity": "common",
    "summons": [
     {
@@ -24,11 +30,16 @@
      "unit": "archer"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "archer"
+   ]
   },
   "arrows": {
    "cost": 3,
    "game_name": "Arrows",
+   "id": 28000001,
    "rarity": "common",
    "spell": {
     "crown_tower_damage_percent": 20,
@@ -37,11 +48,14 @@
     "waves": 3
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": []
   },
   "baby_dragon": {
    "cost": 4,
    "game_name": "BabyDragon",
+   "id": 26000015,
    "rarity": "epic",
    "summons": [
     {
@@ -50,11 +64,16 @@
      "unit": "baby_dragon"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "baby_dragon"
+   ]
   },
   "balloon": {
    "cost": 5,
    "game_name": "Balloon",
+   "id": 26000006,
    "rarity": "epic",
    "summons": [
     {
@@ -63,11 +82,17 @@
      "unit": "balloon"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "balloon",
+    "bomb"
+   ]
   },
   "bandit": {
    "cost": 3,
    "game_name": "Assassin",
+   "id": 26000046,
    "rarity": "legendary",
    "summons": [
     {
@@ -76,11 +101,16 @@
      "unit": "bandit"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "bandit"
+   ]
   },
   "barbarian_barrel": {
    "cost": 2,
    "game_name": "BarbLog",
+   "id": 28000015,
    "rarity": "epic",
    "spell": {
     "crown_tower_damage_percent": null,
@@ -95,11 +125,16 @@
      "unit": "barbarian"
     }
    ],
-   "type": "spell"
+   "target_anywhere": false,
+   "type": "spell",
+   "units": [
+    "barbarian"
+   ]
   },
   "barbarian_hut": {
    "cost": 6,
    "game_name": "BarbarianHut",
+   "id": 27000005,
    "rarity": "rare",
    "summons": [
     {
@@ -108,11 +143,17 @@
      "unit": "barbarian_hut"
     }
    ],
-   "type": "building"
+   "target_anywhere": false,
+   "type": "building",
+   "units": [
+    "barbarian_hut",
+    "barbarian"
+   ]
   },
   "barbarians": {
    "cost": 5,
    "game_name": "Barbarians",
+   "id": 26000008,
    "rarity": "common",
    "summons": [
     {
@@ -121,11 +162,16 @@
      "unit": "barbarian"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "barbarian"
+   ]
   },
   "bats": {
    "cost": 2,
    "game_name": "Bats",
+   "id": 26000049,
    "rarity": "common",
    "summons": [
     {
@@ -134,11 +180,16 @@
      "unit": "bat"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "bat"
+   ]
   },
   "battle_healer": {
    "cost": 4,
    "game_name": "BattleHealer",
+   "id": 26000068,
    "rarity": "rare",
    "summons": [
     {
@@ -147,11 +198,16 @@
      "unit": "battle_healer"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "battle_healer"
+   ]
   },
   "battle_ram": {
    "cost": 4,
    "game_name": "BattleRam",
+   "id": 26000036,
    "rarity": "rare",
    "summons": [
     {
@@ -160,11 +216,17 @@
      "unit": "battle_ram"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "battle_ram",
+    "barbarian"
+   ]
   },
   "berserker": {
    "cost": 2,
    "game_name": "Berserker",
+   "id": 26000102,
    "rarity": "common",
    "summons": [
     {
@@ -173,11 +235,16 @@
      "unit": "berserker"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "berserker"
+   ]
   },
   "bomb_tower": {
    "cost": 4,
    "game_name": "BombTower",
+   "id": 27000004,
    "rarity": "rare",
    "summons": [
     {
@@ -186,11 +253,17 @@
      "unit": "bomb_tower"
     }
    ],
-   "type": "building"
+   "target_anywhere": false,
+   "type": "building",
+   "units": [
+    "bomb_tower",
+    "bomb"
+   ]
   },
   "bomber": {
    "cost": 2,
    "game_name": "Bomber",
+   "id": 26000013,
    "rarity": "common",
    "summons": [
     {
@@ -199,11 +272,16 @@
      "unit": "bomber"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "bomber"
+   ]
   },
   "boss_bandit": {
    "cost": 6,
    "game_name": "BossBandit",
+   "id": 26000103,
    "rarity": "champion",
    "summons": [
     {
@@ -212,11 +290,16 @@
      "unit": "boss_bandit"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "boss_bandit"
+   ]
   },
   "bowler": {
    "cost": 5,
    "game_name": "Bowler",
+   "id": 26000034,
    "rarity": "epic",
    "summons": [
     {
@@ -225,11 +308,16 @@
      "unit": "bowler"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "bowler"
+   ]
   },
   "cannon": {
    "cost": 3,
    "game_name": "Cannon",
+   "id": 27000000,
    "rarity": "common",
    "summons": [
     {
@@ -238,11 +326,16 @@
      "unit": "cannon"
     }
    ],
-   "type": "building"
+   "target_anywhere": false,
+   "type": "building",
+   "units": [
+    "cannon"
+   ]
   },
   "cannon_cart": {
    "cost": 5,
    "game_name": "MovingCannon",
+   "id": 26000054,
    "rarity": "epic",
    "summons": [
     {
@@ -251,11 +344,16 @@
      "unit": "cannon_cart"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "cannon_cart"
+   ]
   },
   "clone": {
    "cost": 3,
    "game_name": "Clone",
+   "id": 28000013,
    "rarity": "epic",
    "spell": {
     "crown_tower_damage_percent": null,
@@ -264,11 +362,14 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": []
   },
   "dark_prince": {
    "cost": 4,
    "game_name": "DarkPrince",
+   "id": 26000027,
    "rarity": "epic",
    "summons": [
     {
@@ -277,11 +378,16 @@
      "unit": "dark_prince"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "dark_prince"
+   ]
   },
   "dart_goblin": {
    "cost": 3,
    "game_name": "BlowdartGoblin",
+   "id": 26000040,
    "rarity": "rare",
    "summons": [
     {
@@ -290,11 +396,16 @@
      "unit": "dart_goblin"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "dart_goblin"
+   ]
   },
   "earthquake": {
    "cost": 3,
    "game_name": "Earthquake",
+   "id": 28000014,
    "rarity": "rare",
    "spell": {
     "crown_tower_damage_percent": null,
@@ -303,11 +414,14 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": []
   },
   "electro_dragon": {
    "cost": 5,
    "game_name": "ElectroDragon",
+   "id": 26000063,
    "rarity": "epic",
    "summons": [
     {
@@ -316,11 +430,16 @@
      "unit": "electro_dragon"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "electro_dragon"
+   ]
   },
   "electro_giant": {
    "cost": 7,
    "game_name": "ElectroGiant",
+   "id": 26000085,
    "rarity": "epic",
    "summons": [
     {
@@ -329,11 +448,16 @@
      "unit": "electro_giant"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "electro_giant"
+   ]
   },
   "electro_spirit": {
    "cost": 1,
    "game_name": "ElectroSpirit",
+   "id": 26000084,
    "rarity": "common",
    "summons": [
     {
@@ -342,11 +466,16 @@
      "unit": "electro_spirit"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "electro_spirit"
+   ]
   },
   "electro_wizard": {
    "cost": 4,
    "game_name": "ElectroWizard",
+   "id": 26000042,
    "rarity": "legendary",
    "summons": [
     {
@@ -355,11 +484,16 @@
      "unit": "electro_wizard"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "electro_wizard"
+   ]
   },
   "elite_barbarians": {
    "cost": 6,
    "game_name": "AngryBarbarians",
+   "id": 26000043,
    "rarity": "common",
    "summons": [
     {
@@ -368,11 +502,16 @@
      "unit": "elite_barbarian"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "elite_barbarian"
+   ]
   },
   "elixir_collector": {
    "cost": 6,
    "game_name": "Elixir Collector",
+   "id": 27000007,
    "rarity": "rare",
    "summons": [
     {
@@ -381,11 +520,16 @@
      "unit": "elixir_collector"
     }
    ],
-   "type": "building"
+   "target_anywhere": false,
+   "type": "building",
+   "units": [
+    "elixir_collector"
+   ]
   },
   "elixir_golem": {
    "cost": 3,
    "game_name": "ElixirGolem",
+   "id": 26000067,
    "rarity": "rare",
    "summons": [
     {
@@ -394,11 +538,18 @@
      "unit": "elixir_golem_large"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "elixir_golem_large",
+    "elixir_golem_medium",
+    "elixir_golem_small"
+   ]
   },
   "executioner": {
    "cost": 5,
    "game_name": "AxeMan",
+   "id": 26000045,
    "rarity": "epic",
    "summons": [
     {
@@ -407,11 +558,16 @@
      "unit": "executioner"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "executioner"
+   ]
   },
   "fire_spirit": {
    "cost": 1,
    "game_name": "FireSpirits",
+   "id": 26000031,
    "rarity": "common",
    "summons": [
     {
@@ -420,11 +576,16 @@
      "unit": "fire_spirit"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "fire_spirit"
+   ]
   },
   "fireball": {
    "cost": 4,
    "game_name": "Fireball",
+   "id": 28000000,
    "rarity": "rare",
    "spell": {
     "crown_tower_damage_percent": 23,
@@ -433,11 +594,14 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": []
   },
   "firecracker": {
    "cost": 3,
    "game_name": "Firecracker",
+   "id": 26000064,
    "rarity": "common",
    "summons": [
     {
@@ -446,11 +610,16 @@
      "unit": "firecracker"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "firecracker"
+   ]
   },
   "fisherman": {
    "cost": 3,
    "game_name": "Fisherman",
+   "id": 26000061,
    "rarity": "legendary",
    "summons": [
     {
@@ -459,11 +628,16 @@
      "unit": "fisherman"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "fisherman"
+   ]
   },
   "flying_machine": {
    "cost": 4,
    "game_name": "DartBarrell",
+   "id": 26000057,
    "rarity": "rare",
    "summons": [
     {
@@ -472,11 +646,16 @@
      "unit": "flying_machine"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "flying_machine"
+   ]
   },
   "freeze": {
    "cost": 4,
    "game_name": "Freeze",
+   "id": 28000005,
    "rarity": "epic",
    "spell": {
     "crown_tower_damage_percent": 26,
@@ -485,11 +664,14 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": []
   },
   "furnace": {
    "cost": 4,
    "game_name": "FirespiritHut",
+   "id": 27000010,
    "rarity": "rare",
    "summons": [
     {
@@ -498,11 +680,17 @@
      "unit": "furnace"
     }
    ],
-   "type": "building"
+   "target_anywhere": false,
+   "type": "building",
+   "units": [
+    "furnace",
+    "fire_spirit"
+   ]
   },
   "giant": {
    "cost": 5,
    "game_name": "Giant",
+   "id": 26000003,
    "rarity": "rare",
    "summons": [
     {
@@ -511,11 +699,16 @@
      "unit": "giant"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "giant"
+   ]
   },
   "giant_skeleton": {
    "cost": 6,
    "game_name": "GiantSkeleton",
+   "id": 26000020,
    "rarity": "epic",
    "summons": [
     {
@@ -524,11 +717,17 @@
      "unit": "giant_skeleton"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "giant_skeleton",
+    "bomb"
+   ]
   },
   "giant_snowball": {
    "cost": 2,
    "game_name": "Snowball",
+   "id": 28000017,
    "rarity": "common",
    "spell": {
     "crown_tower_damage_percent": 25,
@@ -537,11 +736,16 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": [
+    "giant_snowball"
+   ]
   },
   "goblin_barrel": {
    "cost": 3,
    "game_name": "GoblinBarrel",
+   "id": 28000004,
    "rarity": "epic",
    "spell": {
     "crown_tower_damage_percent": null,
@@ -556,11 +760,16 @@
      "unit": "goblin"
     }
    ],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": [
+    "goblin"
+   ]
   },
   "goblin_cage": {
    "cost": 4,
    "game_name": "GoblinCage",
+   "id": 27000012,
    "rarity": "rare",
    "summons": [
     {
@@ -569,11 +778,17 @@
      "unit": "goblin_cage"
     }
    ],
-   "type": "building"
+   "target_anywhere": false,
+   "type": "building",
+   "units": [
+    "goblin_cage",
+    "brawler"
+   ]
   },
   "goblin_curse": {
    "cost": 2,
    "game_name": "GoblinCurse",
+   "id": 28000024,
    "rarity": "epic",
    "spell": {
     "crown_tower_damage_percent": null,
@@ -582,11 +797,16 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": [
+    "goblin"
+   ]
   },
   "goblin_demolisher": {
    "cost": 4,
    "game_name": "GoblinDemolisher",
+   "id": 26000095,
    "rarity": "rare",
    "summons": [
     {
@@ -595,11 +815,16 @@
      "unit": "goblin_demolisher"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "goblin_demolisher"
+   ]
   },
   "goblin_drill": {
    "cost": 4,
    "game_name": "GoblinDrill",
+   "id": 27000013,
    "rarity": "epic",
    "summons": [
     {
@@ -608,11 +833,17 @@
      "unit": "goblin_drill"
     }
    ],
-   "type": "building"
+   "target_anywhere": true,
+   "type": "building",
+   "units": [
+    "goblin_drill",
+    "goblin"
+   ]
   },
   "goblin_gang": {
    "cost": 3,
    "game_name": "GoblinGang",
+   "id": 26000041,
    "rarity": "common",
    "summons": [
     {
@@ -621,11 +852,17 @@
      "unit": "goblin"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "goblin",
+    "spear_goblin"
+   ]
   },
   "goblin_giant": {
    "cost": 6,
    "game_name": "GoblinGiant",
+   "id": 26000060,
    "rarity": "epic",
    "summons": [
     {
@@ -634,11 +871,18 @@
      "unit": "goblin_giant"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "goblin_giant",
+    "spear_goblin",
+    "goblin"
+   ]
   },
   "goblin_hut": {
    "cost": 4,
    "game_name": "GoblinHut",
+   "id": 27000001,
    "rarity": "rare",
    "summons": [
     {
@@ -647,11 +891,17 @@
      "unit": "goblin_hut"
     }
    ],
-   "type": "building"
+   "target_anywhere": false,
+   "type": "building",
+   "units": [
+    "goblin_hut",
+    "spear_goblin"
+   ]
   },
   "goblin_machine": {
    "cost": 5,
    "game_name": "GoblinMachine",
+   "id": 26000096,
    "rarity": "legendary",
    "summons": [
     {
@@ -660,11 +910,16 @@
      "unit": "goblin_machine"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "goblin_machine"
+   ]
   },
   "goblins": {
    "cost": 2,
    "game_name": "Goblins",
+   "id": 26000002,
    "rarity": "common",
    "summons": [
     {
@@ -673,11 +928,16 @@
      "unit": "goblin"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "goblin"
+   ]
   },
   "goblinstein": {
    "cost": 5,
    "game_name": "Goblinstein",
+   "id": 26000099,
    "rarity": "champion",
    "summons": [
     {
@@ -686,11 +946,17 @@
      "unit": "goblinstein"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "goblinstein",
+    "goblinstein_doctor"
+   ]
   },
   "golden_knight": {
    "cost": 4,
    "game_name": "GoldenKnight",
+   "id": 26000074,
    "rarity": "champion",
    "summons": [
     {
@@ -699,11 +965,16 @@
      "unit": "golden_knight"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "golden_knight"
+   ]
   },
   "golem": {
    "cost": 8,
    "game_name": "Golem",
+   "id": 26000009,
    "rarity": "epic",
    "summons": [
     {
@@ -712,11 +983,17 @@
      "unit": "golem"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "golem",
+    "golemite"
+   ]
   },
   "graveyard": {
    "cost": 5,
    "game_name": "Graveyard",
+   "id": 28000010,
    "rarity": "legendary",
    "spell": {
     "crown_tower_damage_percent": null,
@@ -725,11 +1002,16 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": [
+    "skeleton"
+   ]
   },
   "guards": {
    "cost": 3,
    "game_name": "SkeletonWarriors",
+   "id": 26000025,
    "rarity": "epic",
    "summons": [
     {
@@ -738,11 +1020,16 @@
      "unit": "guard"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "guard"
+   ]
   },
   "heal_spirit": {
    "cost": 1,
    "game_name": "Heal",
+   "id": 28000016,
    "rarity": "rare",
    "spell": {
     "crown_tower_damage_percent": null,
@@ -757,11 +1044,16 @@
      "unit": "heal_spirit"
     }
    ],
-   "type": "spell"
+   "target_anywhere": false,
+   "type": "spell",
+   "units": [
+    "heal_spirit"
+   ]
   },
   "hog_rider": {
    "cost": 4,
    "game_name": "HogRider",
+   "id": 26000021,
    "rarity": "rare",
    "summons": [
     {
@@ -770,11 +1062,16 @@
      "unit": "hog_rider"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "hog_rider"
+   ]
   },
   "hunter": {
    "cost": 4,
    "game_name": "Hunter",
+   "id": 26000044,
    "rarity": "epic",
    "summons": [
     {
@@ -783,11 +1080,16 @@
      "unit": "hunter"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "hunter"
+   ]
   },
   "ice_golem": {
    "cost": 2,
    "game_name": "IceGolemite",
+   "id": 26000038,
    "rarity": "rare",
    "summons": [
     {
@@ -796,11 +1098,16 @@
      "unit": "ice_golem"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "ice_golem"
+   ]
   },
   "ice_spirit": {
    "cost": 1,
    "game_name": "IceSpirits",
+   "id": 26000030,
    "rarity": "common",
    "summons": [
     {
@@ -809,11 +1116,16 @@
      "unit": "ice_spirit"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "ice_spirit"
+   ]
   },
   "ice_wizard": {
    "cost": 3,
    "game_name": "IceWizard",
+   "id": 26000023,
    "rarity": "legendary",
    "summons": [
     {
@@ -822,11 +1134,16 @@
      "unit": "ice_wizard"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "ice_wizard"
+   ]
   },
   "inferno_dragon": {
    "cost": 4,
    "game_name": "InfernoDragon",
+   "id": 26000037,
    "rarity": "legendary",
    "summons": [
     {
@@ -835,11 +1152,16 @@
      "unit": "inferno_dragon"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "inferno_dragon"
+   ]
   },
   "inferno_tower": {
    "cost": 5,
    "game_name": "InfernoTower",
+   "id": 27000003,
    "rarity": "rare",
    "summons": [
     {
@@ -848,11 +1170,16 @@
      "unit": "inferno_tower"
     }
    ],
-   "type": "building"
+   "target_anywhere": false,
+   "type": "building",
+   "units": [
+    "inferno_tower"
+   ]
   },
   "knight": {
    "cost": 3,
    "game_name": "Knight",
+   "id": 26000000,
    "rarity": "common",
    "summons": [
     {
@@ -861,11 +1188,16 @@
      "unit": "knight"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "knight"
+   ]
   },
   "lava_hound": {
    "cost": 7,
    "game_name": "LavaHound",
+   "id": 26000029,
    "rarity": "legendary",
    "summons": [
     {
@@ -874,11 +1206,17 @@
      "unit": "lava_hound"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "lava_hound",
+    "lava_pup"
+   ]
   },
   "lightning": {
    "cost": 6,
    "game_name": "Lightning",
+   "id": 28000007,
    "rarity": "epic",
    "spell": {
     "crown_tower_damage_percent": 25,
@@ -887,11 +1225,14 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": []
   },
   "little_prince": {
    "cost": 3,
    "game_name": "LittlePrince",
+   "id": 26000093,
    "rarity": "champion",
    "summons": [
     {
@@ -900,11 +1241,17 @@
      "unit": "little_prince"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "little_prince",
+    "royal_guardian"
+   ]
   },
   "lumberjack": {
    "cost": 4,
    "game_name": "RageBarbarian",
+   "id": 26000035,
    "rarity": "legendary",
    "summons": [
     {
@@ -913,11 +1260,16 @@
      "unit": "lumberjack"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "lumberjack"
+   ]
   },
   "magic_archer": {
    "cost": 4,
    "game_name": "EliteArcher",
+   "id": 26000062,
    "rarity": "legendary",
    "summons": [
     {
@@ -926,11 +1278,16 @@
      "unit": "magic_archer"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "magic_archer"
+   ]
   },
   "mega_knight": {
    "cost": 7,
    "game_name": "MegaKnight",
+   "id": 26000055,
    "rarity": "legendary",
    "summons": [
     {
@@ -939,11 +1296,16 @@
      "unit": "mega_knight"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "mega_knight"
+   ]
   },
   "mega_minion": {
    "cost": 3,
    "game_name": "MegaMinion",
+   "id": 26000039,
    "rarity": "rare",
    "summons": [
     {
@@ -952,11 +1314,16 @@
      "unit": "mega_minion"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "mega_minion"
+   ]
   },
   "mighty_miner": {
    "cost": 4,
    "game_name": "MightyMiner",
+   "id": 26000065,
    "rarity": "champion",
    "summons": [
     {
@@ -965,11 +1332,17 @@
      "unit": "mighty_miner"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "mighty_miner",
+    "bomb"
+   ]
   },
   "miner": {
    "cost": 3,
    "game_name": "Miner",
+   "id": 26000032,
    "rarity": "legendary",
    "summons": [
     {
@@ -978,11 +1351,16 @@
      "unit": "miner"
     }
    ],
-   "type": "troop"
+   "target_anywhere": true,
+   "type": "troop",
+   "units": [
+    "miner"
+   ]
   },
   "minion_horde": {
    "cost": 5,
    "game_name": "MinionHorde",
+   "id": 26000022,
    "rarity": "common",
    "summons": [
     {
@@ -991,11 +1369,16 @@
      "unit": "minion"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "minion"
+   ]
   },
   "minions": {
    "cost": 3,
    "game_name": "Minions",
+   "id": 26000005,
    "rarity": "common",
    "summons": [
     {
@@ -1004,11 +1387,16 @@
      "unit": "minion"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "minion"
+   ]
   },
   "minipekka": {
    "cost": 4,
    "game_name": "MiniPekka",
+   "id": 26000018,
    "rarity": "rare",
    "summons": [
     {
@@ -1017,11 +1405,16 @@
      "unit": "minipekka"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "minipekka"
+   ]
   },
   "mirror": {
    "cost": 1,
    "game_name": "Mirror",
+   "id": 28000006,
    "rarity": "epic",
    "spell": {
     "crown_tower_damage_percent": null,
@@ -1030,11 +1423,14 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": []
   },
   "monk": {
    "cost": 5,
    "game_name": "Monk",
+   "id": 26000077,
    "rarity": "champion",
    "summons": [
     {
@@ -1043,11 +1439,16 @@
      "unit": "monk"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "monk"
+   ]
   },
   "mortar": {
    "cost": 4,
    "game_name": "Mortar",
+   "id": 27000002,
    "rarity": "common",
    "summons": [
     {
@@ -1056,11 +1457,17 @@
      "unit": "mortar"
     }
    ],
-   "type": "building"
+   "target_anywhere": false,
+   "type": "building",
+   "units": [
+    "mortar",
+    "goblin"
+   ]
   },
   "mother_witch": {
    "cost": 4,
    "game_name": "WitchMother",
+   "id": 26000083,
    "rarity": "legendary",
    "summons": [
     {
@@ -1069,11 +1476,17 @@
      "unit": "mother_witch"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "mother_witch",
+    "hog"
+   ]
   },
   "musketeer": {
    "cost": 4,
    "game_name": "Musketeer",
+   "id": 26000014,
    "rarity": "rare",
    "summons": [
     {
@@ -1082,11 +1495,16 @@
      "unit": "musketeer"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "musketeer"
+   ]
   },
   "night_witch": {
    "cost": 4,
    "game_name": "DarkWitch",
+   "id": 26000048,
    "rarity": "legendary",
    "summons": [
     {
@@ -1095,11 +1513,17 @@
      "unit": "night_witch"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "night_witch",
+    "bat"
+   ]
   },
   "pekka": {
    "cost": 7,
    "game_name": "Pekka",
+   "id": 26000004,
    "rarity": "epic",
    "summons": [
     {
@@ -1108,11 +1532,16 @@
      "unit": "pekka"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "pekka"
+   ]
   },
   "phoenix": {
    "cost": 4,
    "game_name": "Phoenix",
+   "id": 26000087,
    "rarity": "legendary",
    "summons": [
     {
@@ -1121,11 +1550,18 @@
      "unit": "phoenix_large"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "phoenix_large",
+    "phoenix_egg",
+    "phoenix_small"
+   ]
   },
   "poison": {
    "cost": 4,
    "game_name": "Poison",
+   "id": 28000009,
    "rarity": "epic",
    "spell": {
     "crown_tower_damage_percent": null,
@@ -1134,11 +1570,14 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": []
   },
   "prince": {
    "cost": 5,
    "game_name": "Prince",
+   "id": 26000016,
    "rarity": "epic",
    "summons": [
     {
@@ -1147,11 +1586,16 @@
      "unit": "prince"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "prince"
+   ]
   },
   "princess": {
    "cost": 3,
    "game_name": "Princess",
+   "id": 26000026,
    "rarity": "legendary",
    "summons": [
     {
@@ -1160,11 +1604,16 @@
      "unit": "princess"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "princess"
+   ]
   },
   "rage": {
    "cost": 2,
    "game_name": "Rage",
+   "id": 28000002,
    "rarity": "epic",
    "spell": {
     "crown_tower_damage_percent": null,
@@ -1179,11 +1628,14 @@
      "unit": null
     }
    ],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": []
   },
   "ram_rider": {
    "cost": 5,
    "game_name": "RamRider",
+   "id": 26000051,
    "rarity": "legendary",
    "summons": [
     {
@@ -1192,11 +1644,16 @@
      "unit": "ram_rider"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "ram_rider"
+   ]
   },
   "rascals": {
    "cost": 5,
    "game_name": "Rascals",
+   "id": 26000053,
    "rarity": "common",
    "summons": [
     {
@@ -1205,11 +1662,17 @@
      "unit": "rascal_boy"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "rascal_boy",
+    "rascal_girl"
+   ]
   },
   "rocket": {
    "cost": 6,
    "game_name": "Rocket",
+   "id": 28000003,
    "rarity": "rare",
    "spell": {
     "crown_tower_damage_percent": 23,
@@ -1218,11 +1681,14 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": []
   },
   "royal_delivery": {
    "cost": 3,
    "game_name": "RoyalDelivery",
+   "id": 28000018,
    "rarity": "common",
    "spell": {
     "crown_tower_damage_percent": null,
@@ -1231,11 +1697,16 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": false,
+   "type": "spell",
+   "units": [
+    "royal_recruit"
+   ]
   },
   "royal_ghost": {
    "cost": 3,
    "game_name": "Ghost",
+   "id": 26000050,
    "rarity": "legendary",
    "summons": [
     {
@@ -1244,11 +1715,16 @@
      "unit": "royal_ghost"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "royal_ghost"
+   ]
   },
   "royal_giant": {
    "cost": 6,
    "game_name": "RoyalGiant",
+   "id": 26000024,
    "rarity": "common",
    "summons": [
     {
@@ -1257,11 +1733,16 @@
      "unit": "royal_giant"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "royal_giant"
+   ]
   },
   "royal_hogs": {
    "cost": 5,
    "game_name": "RoyalHogs",
+   "id": 26000059,
    "rarity": "rare",
    "summons": [
     {
@@ -1270,11 +1751,16 @@
      "unit": "royal_hog"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "royal_hog"
+   ]
   },
   "royal_recruits": {
    "cost": 7,
    "game_name": "RoyalRecruits",
+   "id": 26000047,
    "rarity": "common",
    "summons": [
     {
@@ -1283,11 +1769,16 @@
      "unit": "royal_recruit"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "royal_recruit"
+   ]
   },
   "rune_giant": {
    "cost": 4,
    "game_name": "GiantBuffer",
+   "id": 26000101,
    "rarity": "epic",
    "summons": [
     {
@@ -1296,11 +1787,16 @@
      "unit": "rune_giant"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "rune_giant"
+   ]
   },
   "skeleton_army": {
    "cost": 3,
    "game_name": "SkeletonArmy",
+   "id": 26000012,
    "rarity": "epic",
    "summons": [
     {
@@ -1309,11 +1805,16 @@
      "unit": "skeleton"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "skeleton"
+   ]
   },
   "skeleton_barrel": {
    "cost": 3,
    "game_name": "SkeletonBalloon",
+   "id": 26000056,
    "rarity": "common",
    "summons": [
     {
@@ -1322,11 +1823,17 @@
      "unit": "skeleton_barrel"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "skeleton_barrel",
+    "skeleton"
+   ]
   },
   "skeleton_dragons": {
    "cost": 4,
    "game_name": "SkeletonDragons",
+   "id": 26000080,
    "rarity": "common",
    "summons": [
     {
@@ -1335,11 +1842,16 @@
      "unit": "skeleton_dragon"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "skeleton_dragon"
+   ]
   },
   "skeleton_king": {
    "cost": 4,
    "game_name": "SkeletonKing",
+   "id": 26000069,
    "rarity": "champion",
    "summons": [
     {
@@ -1348,11 +1860,17 @@
      "unit": "skeleton_king"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "skeleton_king",
+    "skeleton"
+   ]
   },
   "skeletons": {
    "cost": 1,
    "game_name": "Skeletons",
+   "id": 26000010,
    "rarity": "common",
    "summons": [
     {
@@ -1361,11 +1879,16 @@
      "unit": "skeleton"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "skeleton"
+   ]
   },
   "sparky": {
    "cost": 6,
    "game_name": "ZapMachine",
+   "id": 26000033,
    "rarity": "legendary",
    "summons": [
     {
@@ -1374,11 +1897,16 @@
      "unit": "sparky"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "sparky"
+   ]
   },
   "spear_goblins": {
    "cost": 2,
    "game_name": "SpearGoblins",
+   "id": 26000019,
    "rarity": "common",
    "summons": [
     {
@@ -1387,11 +1915,16 @@
      "unit": "spear_goblin"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "spear_goblin"
+   ]
   },
   "spirit_empress": {
    "cost": 6,
    "game_name": "MergeMaiden",
+   "id": 28000025,
    "rarity": "legendary",
    "spell": {
     "crown_tower_damage_percent": null,
@@ -1400,11 +1933,17 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": false,
+   "type": "spell",
+   "units": [
+    "spirit_empress_mounted",
+    "spirit_empress"
+   ]
   },
   "suspicious_bush": {
    "cost": 2,
    "game_name": "SuspiciousBush",
+   "id": 26000097,
    "rarity": "rare",
    "summons": [
     {
@@ -1413,11 +1952,17 @@
      "unit": "suspicious_bush"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "suspicious_bush",
+    "goblin"
+   ]
   },
   "tesla": {
    "cost": 4,
    "game_name": "Tesla",
+   "id": 27000006,
    "rarity": "common",
    "summons": [
     {
@@ -1426,11 +1971,16 @@
      "unit": "tesla"
     }
    ],
-   "type": "building"
+   "target_anywhere": false,
+   "type": "building",
+   "units": [
+    "tesla"
+   ]
   },
   "the_log": {
    "cost": 2,
    "game_name": "Log",
+   "id": 28000011,
    "rarity": "legendary",
    "spell": {
     "crown_tower_damage_percent": 13,
@@ -1439,11 +1989,14 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": false,
+   "type": "spell",
+   "units": []
   },
   "three_musketeers": {
    "cost": 9,
    "game_name": "ThreeMusketeers",
+   "id": 26000028,
    "rarity": "rare",
    "summons": [
     {
@@ -1462,11 +2015,16 @@
      "unit": "musketeer"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "musketeer"
+   ]
   },
   "tombstone": {
    "cost": 3,
    "game_name": "Tombstone",
+   "id": 27000009,
    "rarity": "rare",
    "summons": [
     {
@@ -1475,11 +2033,17 @@
      "unit": "tombstone"
     }
    ],
-   "type": "building"
+   "target_anywhere": false,
+   "type": "building",
+   "units": [
+    "tombstone",
+    "skeleton"
+   ]
   },
   "tornado": {
    "cost": 3,
    "game_name": "Tornado",
+   "id": 28000012,
    "rarity": "epic",
    "spell": {
     "crown_tower_damage_percent": null,
@@ -1488,11 +2052,14 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": []
   },
   "valkyrie": {
    "cost": 4,
    "game_name": "Valkyrie",
+   "id": 26000011,
    "rarity": "rare",
    "summons": [
     {
@@ -1501,11 +2068,16 @@
      "unit": "valkyrie"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "valkyrie"
+   ]
   },
   "vines": {
    "cost": 3,
    "game_name": "Vines",
+   "id": 28000026,
    "rarity": "epic",
    "spell": {
     "crown_tower_damage_percent": null,
@@ -1514,11 +2086,14 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": []
   },
   "void": {
    "cost": 5,
    "game_name": "DarkMagic",
+   "id": 28000023,
    "rarity": "epic",
    "spell": {
     "crown_tower_damage_percent": null,
@@ -1527,11 +2102,14 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": []
   },
   "wall_breakers": {
    "cost": 2,
    "game_name": "Wallbreakers",
+   "id": 26000058,
    "rarity": "epic",
    "summons": [
     {
@@ -1540,11 +2118,16 @@
      "unit": "wall_breaker"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "wall_breaker"
+   ]
   },
   "witch": {
    "cost": 5,
    "game_name": "Witch",
+   "id": 26000007,
    "rarity": "epic",
    "summons": [
     {
@@ -1553,11 +2136,17 @@
      "unit": "witch"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "witch",
+    "skeleton"
+   ]
   },
   "wizard": {
    "cost": 5,
    "game_name": "Wizard",
+   "id": 26000017,
    "rarity": "rare",
    "summons": [
     {
@@ -1566,11 +2155,16 @@
      "unit": "wizard"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "wizard"
+   ]
   },
   "x_bow": {
    "cost": 6,
    "game_name": "Xbow",
+   "id": 27000008,
    "rarity": "epic",
    "summons": [
     {
@@ -1579,11 +2173,16 @@
      "unit": "x_bow"
     }
    ],
-   "type": "building"
+   "target_anywhere": false,
+   "type": "building",
+   "units": [
+    "x_bow"
+   ]
   },
   "zap": {
    "cost": 2,
    "game_name": "Zap",
+   "id": 28000008,
    "rarity": "common",
    "spell": {
     "crown_tower_damage_percent": 25,
@@ -1592,11 +2191,14 @@
     "waves": 1
    },
    "summons": [],
-   "type": "spell"
+   "target_anywhere": true,
+   "type": "spell",
+   "units": []
   },
   "zappies": {
    "cost": 4,
    "game_name": "MiniSparkys",
+   "id": 26000052,
    "rarity": "rare",
    "summons": [
     {
@@ -1605,7 +2207,11 @@
      "unit": "zappy"
     }
    ],
-   "type": "troop"
+   "target_anywhere": false,
+   "type": "troop",
+   "units": [
+    "zappy"
+   ]
   }
  },
  "elixir": {
@@ -1682,7 +2288,7 @@
    "min_level": 3
   }
  },
- "source": "Clash Royale's logic files, exported by dev/game_data/export_game_data.py",
+ "source": "Clash Royale's logic files, exported by ClashRoyaleBuildABotResearch's game_data/export_game_data.py",
  "towers": {
   "king": {
    "damage_level_1": 50,
@@ -1716,6 +2322,7 @@
    "hitpoints": 119,
    "lifetime": null,
    "mass": 3,
+   "projectile": false,
    "range": 5.0,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -1738,6 +2345,7 @@
    "hitpoints": 391,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 5.0,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -1760,6 +2368,7 @@
    "hitpoints": 450,
    "lifetime": null,
    "mass": 5,
+   "projectile": false,
    "range": 3.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -1777,7 +2386,7 @@
    "death_spawns": {
     "count": 1,
     "game_name": "BalloonBomb",
-    "unit": null
+    "unit": "bomb"
    },
    "deploy_time": 1.0,
    "first_hit": 1.8,
@@ -1787,6 +2396,7 @@
    "hitpoints": 655,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 0.1,
    "shield_hitpoints": null,
    "sight_range": 7.7,
@@ -1809,6 +2419,7 @@
    "hitpoints": 354,
    "lifetime": null,
    "mass": 3,
+   "projectile": false,
    "range": 0.75,
    "shield_hitpoints": null,
    "sight_range": 6.0,
@@ -1831,6 +2442,7 @@
    "hitpoints": 280,
    "lifetime": null,
    "mass": 4,
+   "projectile": false,
    "range": 0.7,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -1858,6 +2470,7 @@
    "hitpoints": 455,
    "lifetime": 30.0,
    "mass": null,
+   "projectile": false,
    "range": null,
    "shield_hitpoints": null,
    "sight_range": null,
@@ -1886,6 +2499,7 @@
    "hitpoints": 32,
    "lifetime": null,
    "mass": 1,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -1908,6 +2522,7 @@
    "hitpoints": 750,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 1.6,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -1935,6 +2550,7 @@
    "hitpoints": 378,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 0.5,
    "shield_hitpoints": null,
    "sight_range": 6.5,
@@ -1957,6 +2573,7 @@
    "hitpoints": 350,
    "lifetime": null,
    "mass": 2,
+   "projectile": false,
    "range": 0.8,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -1979,6 +2596,7 @@
    "hitpoints": null,
    "lifetime": null,
    "mass": null,
+   "projectile": false,
    "range": null,
    "shield_hitpoints": null,
    "sight_range": null,
@@ -1996,7 +2614,7 @@
    "death_spawns": {
     "count": 1,
     "game_name": "BombTowerBomb",
-    "unit": null
+    "unit": "bomb"
    },
    "deploy_time": 1.0,
    "first_hit": 1.3,
@@ -2006,6 +2624,7 @@
    "hitpoints": 530,
    "lifetime": 30.0,
    "mass": null,
+   "projectile": false,
    "range": 6.0,
    "shield_hitpoints": null,
    "sight_range": 6.0,
@@ -2028,6 +2647,7 @@
    "hitpoints": 119,
    "lifetime": null,
    "mass": 4,
+   "projectile": false,
    "range": 4.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2050,6 +2670,7 @@
    "hitpoints": 1025,
    "lifetime": null,
    "mass": 4,
+   "projectile": false,
    "range": 0.8,
    "shield_hitpoints": null,
    "sight_range": 6.0,
@@ -2072,6 +2693,7 @@
    "hitpoints": 813,
    "lifetime": null,
    "mass": 18,
+   "projectile": false,
    "range": 4.0,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2094,6 +2716,7 @@
    "hitpoints": 438,
    "lifetime": null,
    "mass": 2,
+   "projectile": false,
    "range": 0.8,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2116,6 +2739,7 @@
    "hitpoints": 322,
    "lifetime": 30.0,
    "mass": null,
+   "projectile": false,
    "range": 5.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2138,6 +2762,7 @@
    "hitpoints": 707,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 5.5,
    "shield_hitpoints": null,
    "sight_range": 6.0,
@@ -2160,6 +2785,7 @@
    "hitpoints": 469,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": 94,
    "sight_range": 5.5,
@@ -2182,6 +2808,7 @@
    "hitpoints": 102,
    "lifetime": null,
    "mass": 3,
+   "projectile": false,
    "range": 6.5,
    "shield_hitpoints": null,
    "sight_range": 7.0,
@@ -2204,6 +2831,7 @@
    "hitpoints": 410,
    "lifetime": null,
    "mass": 7,
+   "projectile": false,
    "range": 3.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2226,6 +2854,7 @@
    "hitpoints": 1544,
    "lifetime": null,
    "mass": 18,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 7.5,
@@ -2248,6 +2877,7 @@
    "hitpoints": 84,
    "lifetime": null,
    "mass": 1,
+   "projectile": false,
    "range": 2.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2270,6 +2900,7 @@
    "hitpoints": 279,
    "lifetime": null,
    "mass": 5,
+   "projectile": false,
    "range": 5.0,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2292,6 +2923,7 @@
    "hitpoints": 524,
    "lifetime": null,
    "mass": 4,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 6.0,
@@ -2314,6 +2946,7 @@
    "hitpoints": 418,
    "lifetime": 110.0,
    "mass": null,
+   "projectile": false,
    "range": null,
    "shield_hitpoints": null,
    "sight_range": null,
@@ -2341,6 +2974,7 @@
    "hitpoints": 613,
    "lifetime": null,
    "mass": 15,
+   "projectile": false,
    "range": 0.8,
    "shield_hitpoints": null,
    "sight_range": 7.5,
@@ -2368,6 +3002,7 @@
    "hitpoints": 298,
    "lifetime": null,
    "mass": 10,
+   "projectile": false,
    "range": 0.8,
    "shield_hitpoints": null,
    "sight_range": 7.5,
@@ -2390,6 +3025,7 @@
    "hitpoints": 141,
    "lifetime": null,
    "mass": 5,
+   "projectile": false,
    "range": 0.8,
    "shield_hitpoints": null,
    "sight_range": 7.5,
@@ -2412,6 +3048,7 @@
    "hitpoints": 500,
    "lifetime": null,
    "mass": 4,
+   "projectile": false,
    "range": 4.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2434,6 +3071,7 @@
    "hitpoints": 84,
    "lifetime": null,
    "mass": 1,
+   "projectile": false,
    "range": 2.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2456,6 +3094,7 @@
    "hitpoints": 119,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 6.0,
    "shield_hitpoints": null,
    "sight_range": 8.0,
@@ -2478,6 +3117,7 @@
    "hitpoints": 340,
    "lifetime": null,
    "mass": 10,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 7.5,
@@ -2500,6 +3140,7 @@
    "hitpoints": 240,
    "lifetime": null,
    "mass": 3,
+   "projectile": false,
    "range": 6.0,
    "shield_hitpoints": null,
    "sight_range": 6.0,
@@ -2522,6 +3163,7 @@
    "hitpoints": 284,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 5.5,
    "shield_hitpoints": null,
    "sight_range": 6.0,
@@ -2544,6 +3186,7 @@
    "hitpoints": 1550,
    "lifetime": null,
    "mass": 18,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 7.5,
@@ -2571,10 +3214,34 @@
    "hitpoints": 1313,
    "lifetime": null,
    "mass": 18,
+   "projectile": false,
    "range": 0.8,
    "shield_hitpoints": null,
    "sight_range": 5.0,
    "speed": 60,
+   "targets_only_buildings": false
+  },
+  "giant_snowball": {
+   "area_damage_radius": 2.5,
+   "attacks_air": false,
+   "attacks_ground": false,
+   "building": false,
+   "collision_radius": null,
+   "damage": 70,
+   "death_damage": null,
+   "deploy_time": null,
+   "first_hit": null,
+   "flying": false,
+   "game_name": "SnowballSpell",
+   "hit_speed": null,
+   "hitpoints": null,
+   "lifetime": null,
+   "mass": null,
+   "projectile": true,
+   "range": null,
+   "shield_hitpoints": null,
+   "sight_range": null,
+   "speed": 800,
    "targets_only_buildings": false
   },
   "goblin": {
@@ -2593,6 +3260,7 @@
    "hitpoints": 79,
    "lifetime": null,
    "mass": 2,
+   "projectile": false,
    "range": 0.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2620,6 +3288,7 @@
    "hitpoints": 305,
    "lifetime": 20.0,
    "mass": null,
+   "projectile": false,
    "range": 5.0,
    "shield_hitpoints": null,
    "sight_range": 20.0,
@@ -2642,6 +3311,7 @@
    "hitpoints": 508,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 5.0,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2669,6 +3339,7 @@
    "hitpoints": 513,
    "lifetime": 10.0,
    "mass": null,
+   "projectile": false,
    "range": 2.0,
    "shield_hitpoints": null,
    "sight_range": 2.0,
@@ -2697,6 +3368,7 @@
    "hitpoints": 1215,
    "lifetime": null,
    "mass": 18,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 7.5,
@@ -2730,6 +3402,7 @@
    "hitpoints": 461,
    "lifetime": 30.0,
    "mass": null,
+   "projectile": false,
    "range": 6.0,
    "shield_hitpoints": null,
    "sight_range": null,
@@ -2752,6 +3425,7 @@
    "hitpoints": 885,
    "lifetime": null,
    "mass": 18,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2774,6 +3448,7 @@
    "hitpoints": 875,
    "lifetime": null,
    "mass": 18,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 7.5,
@@ -2796,6 +3471,7 @@
    "hitpoints": 282,
    "lifetime": null,
    "mass": 4,
+   "projectile": false,
    "range": 5.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2818,6 +3494,7 @@
    "hitpoints": 703,
    "lifetime": null,
    "mass": 10,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2845,6 +3522,7 @@
    "hitpoints": 2000,
    "lifetime": null,
    "mass": 20,
+   "projectile": false,
    "range": 0.75,
    "shield_hitpoints": null,
    "sight_range": 7.5,
@@ -2867,6 +3545,7 @@
    "hitpoints": 406,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 0.25,
    "shield_hitpoints": null,
    "sight_range": 7.0,
@@ -2889,6 +3568,7 @@
    "hitpoints": 32,
    "lifetime": null,
    "mass": 1,
+   "projectile": false,
    "range": 1.6,
    "shield_hitpoints": 100,
    "sight_range": 5.5,
@@ -2911,6 +3591,7 @@
    "hitpoints": 84,
    "lifetime": null,
    "mass": 1,
+   "projectile": false,
    "range": 2.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2933,6 +3614,7 @@
    "hitpoints": 246,
    "lifetime": null,
    "mass": 2,
+   "projectile": false,
    "range": 0.75,
    "shield_hitpoints": null,
    "sight_range": 9.5,
@@ -2955,6 +3637,7 @@
    "hitpoints": 663,
    "lifetime": null,
    "mass": 4,
+   "projectile": false,
    "range": 0.8,
    "shield_hitpoints": null,
    "sight_range": 9.5,
@@ -2977,6 +3660,7 @@
    "hitpoints": 346,
    "lifetime": null,
    "mass": 5,
+   "projectile": false,
    "range": 4.0,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -2999,6 +3683,7 @@
    "hitpoints": 480,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 0.75,
    "shield_hitpoints": null,
    "sight_range": 7.0,
@@ -3021,6 +3706,7 @@
    "hitpoints": 84,
    "lifetime": null,
    "mass": 1,
+   "projectile": false,
    "range": 2.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3043,6 +3729,7 @@
    "hitpoints": 269,
    "lifetime": null,
    "mass": 5,
+   "projectile": false,
    "range": 5.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3065,6 +3752,7 @@
    "hitpoints": 506,
    "lifetime": null,
    "mass": 5,
+   "projectile": false,
    "range": 3.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3087,6 +3775,7 @@
    "hitpoints": 683,
    "lifetime": 30.0,
    "mass": null,
+   "projectile": false,
    "range": 6.0,
    "shield_hitpoints": null,
    "sight_range": 6.0,
@@ -3109,6 +3798,7 @@
    "hitpoints": 690,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3136,6 +3826,7 @@
    "hitpoints": 1399,
    "lifetime": null,
    "mass": 5,
+   "projectile": false,
    "range": 3.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3158,6 +3849,7 @@
    "hitpoints": 84,
    "lifetime": null,
    "mass": 5,
+   "projectile": false,
    "range": 1.6,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3180,6 +3872,7 @@
    "hitpoints": 273,
    "lifetime": null,
    "mass": 4,
+   "projectile": false,
    "range": 5.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3202,6 +3895,7 @@
    "hitpoints": 501,
    "lifetime": null,
    "mass": 4,
+   "projectile": false,
    "range": 0.7,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3224,6 +3918,7 @@
    "hitpoints": 207,
    "lifetime": null,
    "mass": 3,
+   "projectile": false,
    "range": 7.0,
    "shield_hitpoints": null,
    "sight_range": 7.5,
@@ -3246,6 +3941,7 @@
    "hitpoints": 1560,
    "lifetime": null,
    "mass": 18,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3268,6 +3964,7 @@
    "hitpoints": 327,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 1.6,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3290,6 +3987,7 @@
    "hitpoints": 879,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 1.6,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3312,6 +4010,7 @@
    "hitpoints": 473,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3334,6 +4033,7 @@
    "hitpoints": 90,
    "lifetime": null,
    "mass": 2,
+   "projectile": false,
    "range": 2.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3356,6 +4056,7 @@
    "hitpoints": 543,
    "lifetime": null,
    "mass": 4,
+   "projectile": false,
    "range": 0.8,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3378,6 +4079,7 @@
    "hitpoints": 865,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3400,6 +4102,7 @@
    "hitpoints": 535,
    "lifetime": 30.0,
    "mass": null,
+   "projectile": false,
    "range": 11.5,
    "shield_hitpoints": null,
    "sight_range": 11.5,
@@ -3422,6 +4125,7 @@
    "hitpoints": 207,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 5.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3444,6 +4148,7 @@
    "hitpoints": 282,
    "lifetime": null,
    "mass": 5,
+   "projectile": false,
    "range": 6.0,
    "shield_hitpoints": null,
    "sight_range": 6.0,
@@ -3471,6 +4176,7 @@
    "hitpoints": 354,
    "lifetime": null,
    "mass": 4,
+   "projectile": false,
    "range": 1.6,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3499,6 +4205,7 @@
    "hitpoints": 1469,
    "lifetime": null,
    "mass": 18,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 5.0,
@@ -3521,6 +4228,7 @@
    "hitpoints": 124,
    "lifetime": null,
    "mass": 3,
+   "projectile": false,
    "range": 5.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3528,7 +4236,7 @@
     "count": 1,
     "game_name": "PhoenixNoRespawn",
     "interval": 4.3,
-    "unit": null
+    "unit": "phoenix_small"
    },
    "speed": 40,
    "targets_only_buildings": false
@@ -3549,6 +4257,7 @@
    "hitpoints": 411,
    "lifetime": null,
    "mass": 2,
+   "projectile": false,
    "range": 1.6,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3571,6 +4280,7 @@
    "hitpoints": 411,
    "lifetime": null,
    "mass": 2,
+   "projectile": false,
    "range": 1.6,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3593,6 +4303,7 @@
    "hitpoints": 750,
    "lifetime": null,
    "mass": 6,
+   "projectile": false,
    "range": 1.6,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3615,6 +4326,7 @@
    "hitpoints": 102,
    "lifetime": null,
    "mass": 3,
+   "projectile": false,
    "range": 9.0,
    "shield_hitpoints": null,
    "sight_range": 9.5,
@@ -3637,6 +4349,7 @@
    "hitpoints": 690,
    "lifetime": null,
    "mass": 4,
+   "projectile": false,
    "range": 0.8,
    "shield_hitpoints": null,
    "sight_range": 7.5,
@@ -3665,6 +4378,7 @@
    "hitpoints": 716,
    "lifetime": null,
    "mass": 10,
+   "projectile": false,
    "range": 0.8,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3687,6 +4401,7 @@
    "hitpoints": 102,
    "lifetime": null,
    "mass": 2,
+   "projectile": false,
    "range": 5.0,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3709,6 +4424,7 @@
    "hitpoints": 450,
    "lifetime": null,
    "mass": 3,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3731,11 +4447,35 @@
    "hitpoints": 1236,
    "lifetime": null,
    "mass": 18,
+   "projectile": false,
    "range": 5.0,
    "shield_hitpoints": null,
    "sight_range": 7.5,
    "speed": 45,
    "targets_only_buildings": true
+  },
+  "royal_guardian": {
+   "area_damage_radius": null,
+   "attacks_air": false,
+   "attacks_ground": true,
+   "building": false,
+   "collision_radius": 0.8,
+   "damage": 91,
+   "death_damage": null,
+   "deploy_time": 0.3,
+   "first_hit": 0.7,
+   "flying": false,
+   "game_name": "ChampionGuard",
+   "hit_speed": 1.2,
+   "hitpoints": 625,
+   "lifetime": null,
+   "mass": 10,
+   "projectile": false,
+   "range": 1.2,
+   "shield_hitpoints": null,
+   "sight_range": 5.5,
+   "speed": 60,
+   "targets_only_buildings": false
   },
   "royal_hog": {
    "area_damage_radius": null,
@@ -3753,6 +4493,7 @@
    "hitpoints": 327,
    "lifetime": null,
    "mass": 2,
+   "projectile": false,
    "range": 0.75,
    "shield_hitpoints": null,
    "sight_range": 9.5,
@@ -3775,6 +4516,7 @@
    "hitpoints": 214,
    "lifetime": null,
    "mass": 5,
+   "projectile": false,
    "range": 1.6,
    "shield_hitpoints": 94,
    "sight_range": 5.5,
@@ -3797,6 +4539,7 @@
    "hitpoints": 1100,
    "lifetime": null,
    "mass": 18,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 7.5,
@@ -3819,6 +4562,7 @@
    "hitpoints": 32,
    "lifetime": null,
    "mass": 1,
+   "projectile": false,
    "range": 0.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3846,6 +4590,7 @@
    "hitpoints": 208,
    "lifetime": null,
    "mass": 7,
+   "projectile": false,
    "range": 0.35,
    "shield_hitpoints": null,
    "sight_range": 7.7,
@@ -3868,6 +4613,7 @@
    "hitpoints": 219,
    "lifetime": null,
    "mass": 4,
+   "projectile": false,
    "range": 3.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3890,6 +4636,7 @@
    "hitpoints": 898,
    "lifetime": null,
    "mass": 10,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3912,6 +4659,7 @@
    "hitpoints": 567,
    "lifetime": null,
    "mass": 18,
+   "projectile": false,
    "range": 5.0,
    "shield_hitpoints": null,
    "sight_range": 5.0,
@@ -3934,6 +4682,7 @@
    "hitpoints": 52,
    "lifetime": null,
    "mass": 1,
+   "projectile": false,
    "range": 5.0,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3956,6 +4705,7 @@
    "hitpoints": 438,
    "lifetime": null,
    "mass": 5,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -3978,6 +4728,7 @@
    "hitpoints": 438,
    "lifetime": null,
    "mass": 5,
+   "projectile": false,
    "range": 5.0,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -4000,6 +4751,7 @@
    "hitpoints": 32,
    "lifetime": null,
    "mass": 2,
+   "projectile": false,
    "range": 1.6,
    "shield_hitpoints": null,
    "sight_range": 7.5,
@@ -4022,6 +4774,7 @@
    "hitpoints": 462,
    "lifetime": 25.0,
    "mass": null,
+   "projectile": false,
    "range": 5.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -4049,6 +4802,7 @@
    "hitpoints": 207,
    "lifetime": 30.0,
    "mass": null,
+   "projectile": false,
    "range": null,
    "shield_hitpoints": null,
    "sight_range": null,
@@ -4077,6 +4831,7 @@
    "hitpoints": 745,
    "lifetime": null,
    "mass": 5,
+   "projectile": false,
    "range": 1.2,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -4099,6 +4854,7 @@
    "hitpoints": 129,
    "lifetime": null,
    "mass": 4,
+   "projectile": false,
    "range": 0.5,
    "shield_hitpoints": null,
    "sight_range": 7.0,
@@ -4121,6 +4877,7 @@
    "hitpoints": 328,
    "lifetime": null,
    "mass": 8,
+   "projectile": false,
    "range": 5.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -4149,6 +4906,7 @@
    "hitpoints": 295,
    "lifetime": null,
    "mass": 5,
+   "projectile": false,
    "range": 5.5,
    "shield_hitpoints": null,
    "sight_range": 5.5,
@@ -4171,6 +4929,7 @@
    "hitpoints": 625,
    "lifetime": 30.0,
    "mass": null,
+   "projectile": false,
    "range": 11.5,
    "shield_hitpoints": null,
    "sight_range": 11.5,
@@ -4193,6 +4952,7 @@
    "hitpoints": 207,
    "lifetime": null,
    "mass": 4,
+   "projectile": false,
    "range": 4.5,
    "shield_hitpoints": null,
    "sight_range": 5.0,

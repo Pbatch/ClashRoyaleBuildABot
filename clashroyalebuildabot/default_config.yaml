@@ -1,6 +1,6 @@
 # Default settings. Don't edit this file: updates will overwrite it.
 # To change a setting, put it in config.yaml in the project folder (the
-# GUI's "Save config to file" button creates it). You only need the settings
+# web UI's "Save to config.yaml" button creates it). You only need the settings
 # you want to change, for example:
 #
 #   ingame:
@@ -12,7 +12,8 @@ bot:
   # "WARNING" for warning messages, "ERROR" for error messages, and "CRITICAL" for critical issues.
   log_level: "DEBUG"
 
-  # Create a deck code when the game starts
+  # Open a copy-deck link on the device when the bot starts, and pause until
+  # you resume it.
   load_deck: False
   auto_start_game: False
 
@@ -22,6 +23,19 @@ bot:
   # still reads the screen and gets through the menus, but plays nothing
   # unless asked. See docs/headless-and-api.md.
   policy: "builtin"
+
+  # The 8 cards in your deck, by card name (e.g. "baby_dragon").
+  # Cards without a dedicated Action in clashroyalebuildabot/actions/ use a
+  # generic fallback based on their type (spell, building, or troop).
+  deck:
+    - archers
+    - goblin_barrel
+    - baby_dragon
+    - cannon
+    - knight
+    - minipekka
+    - musketeer
+    - witch
 
 adb:
   # The serial number of your device

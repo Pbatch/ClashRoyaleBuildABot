@@ -1,0 +1,39 @@
+name: Build JPEG Server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "jpeg_server/**"
+      - ".github/workflows/jpeg-server.yml"
+  pull_request:
+    paths:
+      - "jpeg_server/**"
+      - ".github/workflows/jpeg-server.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: "17"
+
+    - name: Build jpeg-server.jar
+      run: |
+        chmod +x jpeg_server/build.sh
+        ./jpeg_server/build.sh "$RUNNER_TEMP/jpeg-server.jar"
+        unzip -l "$RUNNER_TEMP/jpeg-server.jar"
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: jpeg-server
+        path: ${{ runner.temp }}/jpeg-server.jar

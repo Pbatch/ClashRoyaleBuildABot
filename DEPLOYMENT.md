@@ -48,11 +48,12 @@ workflow on `main`.
 
 The run's `clashroyalebuildabot` artifact should contain:
 
-- `clashroyalebuildabot-<version>.tar.gz`: about 9 MB, mostly the models and
-  `tests/data`. If it is much bigger, something gitignored, like
-  `dev/synthetic`, has leaked in; check `tar -tzf dist/*.tar.gz`.
-- `clashroyalebuildabot-<version>-py3-none-any.whl`: about 7 MB, mostly the
-  ONNX models in `clashroyalebuildabot/models`.
+- `clashroyalebuildabot-<version>.tar.gz`: about 2 MB, mostly `tests/data`
+  (the OpenVINO models live on Hugging Face, not in git or the package). If it is
+  much bigger, something gitignored, like `debug/` or `models/`, has leaked
+  in; check `tar -tzf dist/*.tar.gz`.
+- `clashroyalebuildabot-<version>-py3-none-any.whl`: under 200 KB of pure
+  Python plus `game_data.json` and `jpeg-server.jar`.
 
 To build locally instead:
 
@@ -76,6 +77,23 @@ cd "$(mktemp -d)"
 uv venv --python 3.12 && uv pip install ClashRoyaleBuildABot==<version>
 uv run python -c "import clashroyalebuildabot"
 ```
+
+## Updating models
+
+The OpenVINO models and card embeddings are hosted on Hugging Face at
+<https://huggingface.co/PBatch23888/clashroyale> and downloaded on
+demand by `clashroyalebuildabot/install.py` into `DATA_DIR/models`.
+
+After retraining or exporting new card embeddings:
+
+1. Upload the updated files from `models/` to the Hugging Face repo:
+
+   ```bash
+   hf upload PBatch23888/clashroyale models/ . --type model
+   ```
+
+2. Record the new SHA-256 digests (`sha256sum models/*`) and, if pinning a
+   specific commit, `MODELS_REVISION` in `clashroyalebuildabot/install.py`.
 
 ## Troubleshooting
 

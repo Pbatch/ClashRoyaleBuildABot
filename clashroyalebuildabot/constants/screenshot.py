@@ -40,7 +40,7 @@ ELIXIR_NUMBER_BOX = (100, 618, 132, 646)
 # word "Battle" on the lobby's Battle button, and the results screen's Play
 # Again and OK buttons. The results screen has a second layout with only an
 # OK button, in the centre.
-LOBBY_BATTLE_BOX = (140, 490, 240, 518)
+LOBBY_BATTLE_BOX = (139, 500, 239, 528)
 RESULTS_PLAY_AGAIN_BOX = (88, 578, 172, 615)
 RESULTS_OK_BOX = (196, 578, 280, 615)
 RESULTS_CENTRE_OK_BOX = (142, 578, 226, 615)

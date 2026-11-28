@@ -30,12 +30,12 @@ def frame(elixir: int) -> np.ndarray:
 
 
 @pytest.mark.parametrize("elixir", [0, 1, 3, 7, 10])
-def test_reads_elixir(elixir):
+def test_reads_elixir(elixir: int) -> None:
     assert ElixirReader().run(frame(elixir)) == elixir
 
 
 @pytest.mark.parametrize("elixir", [0, 1, 3, 7, 10])
-def test_bar_alone_reads_elixir(elixir):
+def test_bar_alone_reads_elixir(elixir: int) -> None:
     # While the number fades out as elixir ticks over.
     image = frame(elixir)
     # Black out the number, up to where the bar's fill is measured from.
@@ -45,9 +45,9 @@ def test_bar_alone_reads_elixir(elixir):
 
 
 @pytest.mark.parametrize("elixir", SELECTED)
-def test_selected_cards_outline_isnt_counted(elixir):
+def test_selected_cards_outline_isnt_counted(elixir: int) -> None:
     assert elixir_from_bar(frame(elixir)) == elixir
 
 
-def test_no_bar_is_no_elixir():
+def test_no_bar_is_no_elixir() -> None:
     assert ElixirReader().run(np.zeros((652, 368, 3), np.uint8)) == 0

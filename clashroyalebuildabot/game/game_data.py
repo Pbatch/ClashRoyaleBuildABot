@@ -1,7 +1,7 @@
 """Unit, card, tower and elixir numbers from the game's own files.
 
-They're exported to data/game_data.json by
-dev/game_data/export_game_data.py; see there for where each comes from.
+They're exported to data/game_data.json by ClashRoyaleBuildABotResearch's
+game_data/export_game_data.py; see there for where each comes from.
 Stats are stored at level 1. A stat at level L is the level-1 value times
 the game's multiplier for L, over 100, rounded down. Levels are the game's
 unified 1-15 scale, where each rarity starts higher: rare cards at 3, epic

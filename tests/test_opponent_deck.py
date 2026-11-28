@@ -1,3 +1,5 @@
+from collections.abc import Iterable, Sequence
+
 import numpy as np
 
 from clashroyalebuildabot.detectors.opponent_deck import OpponentDeck
@@ -7,15 +9,15 @@ from clashroyalebuildabot.detectors.unit_tracker import (
     ScoredDetection,
     Tracker,
 )
-from clashroyalebuildabot.game.cards import Cards
+from clashroyalebuildabot.game.cards import Card, Cards
 from clashroyalebuildabot.game.units import Position, Units
 
 
-def names(cards):
+def names(cards: Iterable[Card]) -> list[str]:
     return [card.name for card in cards]
 
 
-def test_a_unit_one_card_makes_names_the_card():
+def test_a_unit_one_card_makes_names_the_card() -> None:
     deck = OpponentDeck()
     deck.saw(Units.HOG_RIDER)
     deck.saw(Units.HOG_RIDER)
@@ -24,7 +26,7 @@ def test_a_unit_one_card_makes_names_the_card():
     assert deck.unresolved == set()
 
 
-def test_a_unit_several_cards_make_waits_for_one_of_them():
+def test_a_unit_several_cards_make_waits_for_one_of_them() -> None:
     deck = OpponentDeck()
     deck.saw(Units.SKELETON)  # skeletons, skeleton army, witch, ...
     assert deck.cards == []
@@ -37,7 +39,7 @@ def test_a_unit_several_cards_make_waits_for_one_of_them():
     assert deck.unresolved == set()
 
 
-def test_possible_units_are_their_cards_units_and_the_unresolved():
+def test_possible_units_are_their_cards_units_and_the_unresolved() -> None:
     deck = OpponentDeck()
     deck.saw(Units.GOLEM)
     deck.saw(Units.GOBLIN)
@@ -45,7 +47,7 @@ def test_possible_units_are_their_cards_units_and_the_unresolved():
     assert not deck.complete
 
 
-def test_deck_is_complete_once_its_cards_and_unresolved_fill_it():
+def test_deck_is_complete_once_its_cards_and_unresolved_fill_it() -> None:
     deck = OpponentDeck()
     for unit in (
         Units.GOLEM,
@@ -68,7 +70,7 @@ def test_deck_is_complete_once_its_cards_and_unresolved_fill_it():
     assert Units.PEKKA not in possible
 
 
-def test_more_cards_than_a_deck_drops_the_least_seen():
+def test_more_cards_than_a_deck_drops_the_least_seen() -> None:
     deck = OpponentDeck()
     for unit in 2 * (
         Units.GOLEM,
@@ -87,7 +89,7 @@ def test_more_cards_than_a_deck_drops_the_least_seen():
     assert Cards.HOG_RIDER not in deck.cards
 
 
-def test_bombs_and_spawned_units_from_known_cards_are_ignored():
+def test_bombs_and_spawned_units_from_known_cards_are_ignored() -> None:
     deck = OpponentDeck()
     deck.saw(Units.BALLOON)
     deck.saw(Units.BOMB)
@@ -98,7 +100,12 @@ def test_bombs_and_spawned_units_from_known_cards_are_ignored():
 UNITS = (Units.RASCAL_BOY, Units.DARK_PRINCE, Units.PEKKA)
 
 
-def play(tracker, frames, start=0.0, side=ENEMY):
+def play(
+    tracker: Tracker,
+    frames: Iterable[Sequence[float]],
+    start: float = 0.0,
+    side: int = ENEMY,
+) -> Tracker:
     """Have tracker follow one unit from time start, scored over UNITS as
     each frame in frames says, on side."""
     for i, scores in enumerate(frames):
@@ -116,7 +123,7 @@ PEKKA = [0, 0, 0.9]
 LATER = 2 * OpponentDeck.REPLAY_GAP  # a later play
 
 
-def test_a_card_counts_once_its_unit_is_seen_in_two_plays():
+def test_a_card_counts_once_its_unit_is_seen_in_two_plays() -> None:
     deck = OpponentDeck()
     tracker = play(Tracker(), [PEKKA] * OpponentDeck.MIN_FRAMES)
     deck.update(tracker.tracks)
@@ -127,7 +134,7 @@ def test_a_card_counts_once_its_unit_is_seen_in_two_plays():
     assert names(deck.cards) == ["pekka"]
 
 
-def test_a_track_seen_briefly_doesnt_count():
+def test_a_track_seen_briefly_doesnt_count() -> None:
     deck = OpponentDeck()
     tracker = Tracker()
     for start in (0, LATER):
@@ -136,7 +143,7 @@ def test_a_track_seen_briefly_doesnt_count():
     assert deck.cards == []
 
 
-def test_a_unit_whose_track_breaks_in_a_fight_is_one_play():
+def test_a_unit_whose_track_breaks_in_a_fight_is_one_play() -> None:
     deck = OpponentDeck()
     tracker = Tracker()
     for start in (0, OpponentDeck.REPLAY_GAP / 2):
@@ -145,7 +152,7 @@ def test_a_unit_whose_track_breaks_in_a_fight_is_one_play():
     assert deck.cards == []
 
 
-def test_a_card_counted_too_soon_is_dropped_once_seen_better():
+def test_a_card_counted_too_soon_is_dropped_once_seen_better() -> None:
     # As on a recorded battle: a Dark Prince taken for a Rascal Boy as it's
     # deployed, then seen as a Dark Prince.
     deck = OpponentDeck()
@@ -161,7 +168,7 @@ def test_a_card_counted_too_soon_is_dropped_once_seen_better():
     assert deck._seen[1][0] == Units.DARK_PRINCE  # the track, seen better
 
 
-def test_our_units_are_not_theirs():
+def test_our_units_are_not_theirs() -> None:
     deck = OpponentDeck()
     tracker = Tracker()
     for start in (0, LATER):
@@ -170,7 +177,7 @@ def test_our_units_are_not_theirs():
     assert deck.cards == []
 
 
-def test_favours_their_cards_units_until_the_deck_is_complete():
+def test_favours_their_cards_units_until_the_deck_is_complete() -> None:
     deck = OpponentDeck()
     assert deck.favour() == (set(), 1.0)
     deck.saw(Units.GOLEM)
@@ -180,7 +187,7 @@ def test_favours_their_cards_units_until_the_deck_is_complete():
     )
 
 
-def test_reset_forgets_the_battle():
+def test_reset_forgets_the_battle() -> None:
     deck = OpponentDeck()
     deck.saw(Units.PEKKA)
     deck.saw(Units.GOBLIN)

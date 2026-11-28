@@ -44,8 +44,7 @@ class Visualizer:
         on_frame: FrameCallback | None = None,
     ) -> None:
         """on_frame receives each annotated frame when show_images is on.
-        It is called on the bot's thread, so a GUI must hand the frame to
-        its own thread before touching widgets."""
+        It is called on the bot's thread."""
         self.save_labels = save_labels
         self.save_images = save_images
         self.show_images = show_images
@@ -220,16 +219,13 @@ class Visualizer:
         if self.save_labels:
             self._write_label(image, state, basename)
 
-        if not self.save_images and not self.show_images:
-            return
-
-        annotated_image = self._annotate_image(image, state)
-
+        # The screenshot as the bot saw it, without annotations, so saved
+        # frames can serve as real data.
         if self.save_images:
             save(
                 os.path.join(self.screenshots_dir, f"{basename}.png"),
-                annotated_image,
+                image,
             )
 
         if self.show_images and self.on_frame is not None:
-            self.on_frame(annotated_image)
+            self.on_frame(self._annotate_image(image, state))

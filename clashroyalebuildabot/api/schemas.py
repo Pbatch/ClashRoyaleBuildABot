@@ -331,7 +331,8 @@ class UnitOut(BaseModel):
     category: str
     # What it attacks: air, ground, buildings or all. Null if it doesn't.
     target: str | None
-    # How it moves: air or ground. Null for buildings.
+    # How it moves: air or ground. Null for buildings, and for projectiles
+    # (the Snowball's snowball).
     transport: str | None
 
     @classmethod
@@ -430,6 +431,9 @@ class UnitStatsOut(BaseModel):
     mass: int | None
     flying: bool
     building: bool
+    # Drawn from a projectile rather than a character (the Snowball's
+    # snowball).
+    projectile: bool
     # Seconds a building lasts. Null for troops.
     lifetime: float | None
     attacks_air: bool

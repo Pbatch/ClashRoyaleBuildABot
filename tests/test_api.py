@@ -1,6 +1,8 @@
 import threading
 import time
-from typing import ClassVar
+from collections.abc import Callable, Iterator, Sequence
+from pathlib import Path
+from typing import Any, ClassVar
 
 import cv2
 import numpy as np
@@ -11,8 +13,13 @@ from loguru import logger
 
 import clashroyalebuildabot.bot.controller as controller_module
 import clashroyalebuildabot.utils.logger as logger_module
+from clashroyalebuildabot.actions.generic.action import Action
 from clashroyalebuildabot.api import EventHub, create_app
+from clashroyalebuildabot.bot.bot import ObservationCallback
 from clashroyalebuildabot.bot.controller import BotController
+from clashroyalebuildabot.bot.policy import Policy
+from clashroyalebuildabot.bot.visualizer import FrameCallback
+from clashroyalebuildabot.config import Config
 from clashroyalebuildabot.constants import paths
 from tests.conftest import default_config
 
@@ -33,8 +40,13 @@ class FakeBot:
     is_external = False
 
     def __init__(
-        self, actions, config, on_frame=None, on_observation=None, policy=None
-    ):
+        self,
+        actions: Sequence[type[Action]],
+        config: Config,
+        on_frame: FrameCallback | None = None,
+        on_observation: ObservationCallback | None = None,
+        policy: Policy | None = None,
+    ) -> None:
         self.on_frame = on_frame
         self.on_observation = on_observation
         self.config = config.model_copy(deep=True)
@@ -42,22 +54,22 @@ class FakeBot:
         self.is_paused = False
         FakeBot.instances.append(self)
 
-    def run(self):
+    def run(self) -> None:
         self.stopped.wait(timeout=5)
         if FakeBot.hold is not None:
             FakeBot.hold.wait(timeout=5)
 
-    def stop(self):
+    def stop(self) -> None:
         self.stopped.set()
 
-    def pause(self):
+    def pause(self) -> None:
         self.is_paused = True
 
-    def resume(self):
+    def resume(self) -> None:
         self.is_paused = False
 
 
-def wait_until(condition, timeout=3.0):
+def wait_until(condition: Callable[[], object], timeout: float = 3.0) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if condition():
@@ -67,7 +79,7 @@ def wait_until(condition, timeout=3.0):
 
 
 @pytest.fixture
-def controller(monkeypatch):
+def controller(monkeypatch: pytest.MonkeyPatch) -> BotController:
     FakeBot.instances = []
     FakeBot.hold = None
     monkeypatch.setattr(controller_module, "Bot", FakeBot)
@@ -75,31 +87,33 @@ def controller(monkeypatch):
 
 
 @pytest.fixture
-def hub():
+def hub() -> EventHub:
     return EventHub()
 
 
 @pytest.fixture
-def client(controller, hub):
+def client(controller: BotController, hub: EventHub) -> Iterator[TestClient]:
     with TestClient(
         create_app(controller, hub), base_url=LOCAL
     ) as test_client:
         yield test_client
 
 
-def send_frame(frame):
+def send_frame(frame: np.ndarray) -> None:
     """Hand a frame to the API as the bot's visualizer would."""
     on_frame = FakeBot.instances[0].on_frame
     assert on_frame is not None
     on_frame(frame)
 
 
-def started(client, controller):
+def started(client: TestClient, controller: BotController) -> None:
     assert client.post("/api/start").json() == {"status": "running"}
     wait_until(lambda: controller._bot is not None)
 
 
-def test_start_pause_resume_stop(client, controller):
+def test_start_pause_resume_stop(
+    client: TestClient, controller: BotController
+) -> None:
     assert client.get("/api/status").json() == {"status": "stopped"}
     started(client, controller)
 
@@ -115,18 +129,24 @@ def test_start_pause_resume_stop(client, controller):
 
 
 @pytest.mark.parametrize("action", ["stop", "pause", "resume"])
-def test_actions_that_cant_happen_now_conflict(client, action):
+def test_actions_that_cant_happen_now_conflict(
+    client: TestClient, action: str
+) -> None:
     response = client.post(f"/api/{action}")
     assert response.status_code == 409
     assert "stopped" in response.json()["detail"]
 
 
-def test_starting_twice_conflicts(client, controller):
+def test_starting_twice_conflicts(
+    client: TestClient, controller: BotController
+) -> None:
     started(client, controller)
     assert client.post("/api/start").status_code == 409
 
 
-def test_config_round_trip(client, controller):
+def test_config_round_trip(
+    client: TestClient, controller: BotController
+) -> None:
     config = client.get("/api/config").json()
     assert config["bot"]["load_deck"] == controller.config.bot.load_deck
 
@@ -141,7 +161,9 @@ def test_config_round_trip(client, controller):
     assert controller.config.ingame.play_action == 2.5
 
 
-def test_the_next_bot_gets_the_new_config(client, controller):
+def test_the_next_bot_gets_the_new_config(
+    client: TestClient, controller: BotController
+) -> None:
     client.patch("/api/config", json={"adb": {"device_serial": "abc"}})
     started(client, controller)
     assert FakeBot.instances[0].config.adb.device_serial == "abc"
@@ -157,7 +179,9 @@ def test_the_next_bot_gets_the_new_config(client, controller):
         {"bot": {"load_deck": True}, "ingame": {"play_action": 0}},
     ],
 )
-def test_invalid_config_changes_nothing(client, controller, changes):
+def test_invalid_config_changes_nothing(
+    client: TestClient, controller: BotController, changes: dict[str, Any]
+) -> None:
     before = controller.config.model_dump()
     response = client.patch("/api/config", json=changes)
     assert response.status_code == 422
@@ -165,8 +189,10 @@ def test_invalid_config_changes_nothing(client, controller, changes):
 
 
 def test_log_level_change_reconfigures_logging(
-    client, controller, monkeypatch
-):
+    client: TestClient,
+    controller: BotController,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     calls = []
     monkeypatch.setattr(
         logger_module, "setup_logger", lambda config, sinks: calls.append(1)
@@ -180,7 +206,9 @@ def test_log_level_change_reconfigures_logging(
     assert calls == [1, 1]
 
 
-def test_events_stream_status_changes(client, controller):
+def test_events_stream_status_changes(
+    client: TestClient, controller: BotController
+) -> None:
     with client.websocket_connect(LOCAL_WS + "/api/events") as ws:
         assert ws.receive_json() == {"type": "status", "status": "stopped"}
         started(client, controller)
@@ -189,7 +217,7 @@ def test_events_stream_status_changes(client, controller):
         assert ws.receive_json() == {"type": "status", "status": "paused"}
 
 
-def test_events_stream_logs(client, hub):
+def test_events_stream_logs(client: TestClient, hub: EventHub) -> None:
     sink_id = logger.add(hub.log_sink)
     try:
         with client.websocket_connect(LOCAL_WS + "/api/events") as ws:
@@ -206,7 +234,9 @@ def test_events_stream_logs(client, hub):
     assert event["message"] == "hello"
 
 
-def test_frames_stream_as_jpeg(client, controller, hub):
+def test_frames_stream_as_jpeg(
+    client: TestClient, controller: BotController, hub: EventHub
+) -> None:
     started(client, controller)
     frame = np.zeros((40, 30, 3), np.uint8)
     frame[..., 0] = 255  # red, in RGB
@@ -223,7 +253,11 @@ def test_frames_stream_as_jpeg(client, controller, hub):
     assert decoded[..., 0].mean() < 50
 
 
-def test_frames_arent_encoded_without_viewers(client, controller, monkeypatch):
+def test_frames_arent_encoded_without_viewers(
+    client: TestClient,
+    controller: BotController,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     encoded = []
     monkeypatch.setattr(
         "clashroyalebuildabot.api.app.encode_jpeg", encoded.append
@@ -233,13 +267,17 @@ def test_frames_arent_encoded_without_viewers(client, controller, monkeypatch):
     assert encoded == []
 
 
-def test_disconnected_viewers_are_unsubscribed(client, hub):
+def test_disconnected_viewers_are_unsubscribed(
+    client: TestClient, hub: EventHub
+) -> None:
     with client.websocket_connect(LOCAL_WS + "/api/frames"):
         wait_until(lambda: hub.frames.has_subscribers)
     wait_until(lambda: not hub.frames.has_subscribers)
 
 
-def test_shutting_down_stops_the_bot(controller, hub):
+def test_shutting_down_stops_the_bot(
+    controller: BotController, hub: EventHub
+) -> None:
     with TestClient(
         create_app(controller, hub), base_url=LOCAL
     ) as test_client:
@@ -249,7 +287,7 @@ def test_shutting_down_stops_the_bot(controller, hub):
     assert not controller.is_running
 
 
-def test_events_stream_config_changes(client):
+def test_events_stream_config_changes(client: TestClient) -> None:
     with client.websocket_connect(LOCAL_WS + "/api/events") as ws:
         ws.receive_json()  # the current status
         client.patch("/api/config", json={"bot": {"load_deck": True}})
@@ -259,8 +297,8 @@ def test_events_stream_config_changes(client):
 
 
 def test_save_config_writes_only_changed_settings(
-    client, monkeypatch, tmp_path
-):
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     user_config = tmp_path / "config.yaml"
     monkeypatch.setattr(paths, "USER_CONFIG_PATH", str(user_config))
     client.patch("/api/config", json={"ingame": {"play_action": 2.5}})
@@ -272,7 +310,7 @@ def test_save_config_writes_only_changed_settings(
     assert saved == {"ingame": {"play_action": 2.5}}
 
 
-def test_web_ui_is_served_at_the_root(client):
+def test_web_ui_is_served_at_the_root(client: TestClient) -> None:
     response = client.get("/")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")

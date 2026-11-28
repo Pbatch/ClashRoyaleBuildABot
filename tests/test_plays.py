@@ -1,3 +1,5 @@
+from collections.abc import Iterable
+
 import pytest
 
 from clashroyalebuildabot.bot.plays import (
@@ -12,27 +14,39 @@ from clashroyalebuildabot.bot.plays import (
 from clashroyalebuildabot.constants.device_screen import ALL_TILES
 from clashroyalebuildabot.game import ScreenName
 from clashroyalebuildabot.game.cards import Cards
+from clashroyalebuildabot.game.state import State
 from tests.conftest import make_state
 
 # The next card, then the hand: knight (3), arrows (3), witch (5), cannon (3).
 HAND = [Cards.ARCHERS, Cards.KNIGHT, Cards.ARROWS, Cards.WITCH, Cards.CANNON]
 
 
-def battle(elixir=4, ready=(0, 1, 2, 3), **kwargs):
-    return make_state(cards=HAND, ready=list(ready), elixir=elixir, **kwargs)
+def battle(
+    elixir: int = 4,
+    ready: Iterable[int] = (0, 1, 2, 3),
+    left_enemy_hp: float = 1.0,
+    screen: ScreenName = ScreenName.IN_GAME,
+) -> State:
+    return make_state(
+        cards=HAND,
+        ready=list(ready),
+        elixir=elixir,
+        left_enemy_hp=left_enemy_hp,
+        screen=screen,
+    )
 
 
-def reason(state, play):
+def reason(state: State, play: Play) -> Reason:
     with pytest.raises(PlayRejected) as error:
         check(state, play)
     return error.value.reason
 
 
-def test_a_legal_play_returns_its_card():
+def test_a_legal_play_returns_its_card() -> None:
     assert check(battle(), Play(0, 9, 5)) == Cards.KNIGHT
 
 
-def test_affordable_hand_leaves_out_what_costs_too_much():
+def test_affordable_hand_leaves_out_what_costs_too_much() -> None:
     assert affordable_hand(battle(elixir=4)) == [
         (0, Cards.KNIGHT),
         (1, Cards.ARROWS),
@@ -63,23 +77,25 @@ def test_affordable_hand_leaves_out_what_costs_too_much():
         ),
     ],
 )
-def test_illegal_plays_say_why(state, play, expected):
+def test_illegal_plays_say_why(
+    state: State, play: Play, expected: Reason
+) -> None:
     assert reason(state, play) == expected
 
 
-def test_spells_go_anywhere():
+def test_spells_go_anywhere() -> None:
     x, y = ALL_TILES[-1]
     assert y > 16
     assert check(battle(), Play(1, x, y)) == Cards.ARROWS
 
 
-def test_a_fallen_tower_opens_its_side():
+def test_a_fallen_tower_opens_its_side() -> None:
     play = Play(0, 2, 20)
     assert reason(battle(), play) == Reason.BAD_TILE
     assert check(battle(left_enemy_hp=0), play) == Cards.KNIGHT
 
 
-def test_one_request_waits_at_a_time():
+def test_one_request_waits_at_a_time() -> None:
     requests = PlayRequests()
     first = requests.submit(PlayRequest(Play(0, 9, 5)))
     with pytest.raises(PlayRejected) as error:
@@ -92,14 +108,14 @@ def test_one_request_waits_at_a_time():
     assert requests.take() is None
 
 
-def test_a_request_given_up_on_is_never_taken():
+def test_a_request_given_up_on_is_never_taken() -> None:
     requests = PlayRequests()
     future = requests.submit(PlayRequest(Play(0, 9, 5)))
     assert future.cancel()
     assert requests.take() is None
 
 
-def test_rejecting_the_waiting_request():
+def test_rejecting_the_waiting_request() -> None:
     requests = PlayRequests()
     future = requests.submit(PlayRequest(Play(0, 9, 5)))
     requests.reject_waiting(Reason.NOT_IN_BATTLE, "on the lobby")

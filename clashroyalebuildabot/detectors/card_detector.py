@@ -1,11 +1,12 @@
 """Read the next card and the four cards in hand.
 
-A small CNN (models/card_embedder.onnx) turns each card position into a
+A small CNN (models/card_embedder.xml) turns each card position into a
 vector, trained so a position's vector lies close to its card art's,
 whether the card is drawn in colour, greyed out with the elixir wedge, raised
 or as the small next card. Every card art's vector ships in
 models/card_embeddings.npz, so the art itself doesn't, and a card the game
-adds later needs only its art's vector, not a new model (see dev/cards).
+adds later needs only its art's vector, not a new model (see ClashRoyaleBuildABotResearch's
+cards/).
 """
 
 import os
@@ -18,12 +19,12 @@ from scipy.optimize import linear_sum_assignment
 
 from clashroyalebuildabot.constants.paths import MODELS_DIR
 from clashroyalebuildabot.constants.screenshot import CARD_BOXES
-from clashroyalebuildabot.detectors import onnx_model
+from clashroyalebuildabot.detectors import openvino_model
 from clashroyalebuildabot.game.cards import Card
 from clashroyalebuildabot.utils.error_handling import WikifiedError
 from clashroyalebuildabot.utils.image import crop
 
-MODEL_PATH = os.path.join(MODELS_DIR, "card_embedder.onnx")
+MODEL_PATH = os.path.join(MODELS_DIR, "card_embedder.xml")
 EMBEDDINGS_PATH = os.path.join(MODELS_DIR, "card_embeddings.npz")
 # The art name of an empty hand slot, read as None.
 EMPTY_ART = "blank"
@@ -68,7 +69,7 @@ class CardDetector:
         # position, since every position holds a different entry).
         self.cards: list[Card | None] = [*cards, *([None] * self.HAND_SIZE)]
         self.grey_std_threshold = grey_std_threshold
-        self.model = onnx_model.load(model_path)
+        self.model = openvino_model.load(model_path)
         self.art_vectors, self.art_owners = self._deck_art(embeddings_path)
         self._last: list[Card | None] | None = None
 

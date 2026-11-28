@@ -30,7 +30,7 @@ def frame(timer: str | None = None) -> np.ndarray:
         ("timer_overtime_1_59", Timer(time_left=119, overtime=True)),
     ],
 )
-def test_reads_the_timer(timer, expected):
+def test_reads_the_timer(timer: str, expected: Timer) -> None:
     assert TimerReader().run(frame(timer)) == expected
 
 
@@ -48,27 +48,27 @@ def test_reads_the_timer(timer, expected):
         (None, None),
     ],
 )
-def test_parse(text, expected):
+def test_parse(text: str | None, expected: Timer | None) -> None:
     assert parse(text) == expected
 
 
-def test_unknown_until_first_reading():
+def test_unknown_until_first_reading() -> None:
     reader = TimerReader()
     assert reader.latest().time_left == UNKNOWN_TIME
     assert reader.latest().overtime is False
 
 
-def test_unreadable_frame_keeps_the_previous_reading():
+def test_unreadable_frame_keeps_the_previous_reading() -> None:
     reader = TimerReader()
     reader.run(frame("timer_2_29"))
     assert reader.run(frame()).time_left == 149
 
 
-def test_unreadable_first_frame_stays_unknown():
+def test_unreadable_first_frame_stays_unknown() -> None:
     assert math.isinf(TimerReader().run(frame()).time_left)
 
 
-def test_reset_forgets_the_reading():
+def test_reset_forgets_the_reading() -> None:
     reader = TimerReader()
     reader.run(frame("timer_2_29"))
     reader.reset()

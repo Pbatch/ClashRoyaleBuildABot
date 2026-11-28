@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
+from clashroyalebuildabot.game import game_data
 from clashroyalebuildabot.game.units import (
     Position,
     Unit,
@@ -30,6 +31,7 @@ from clashroyalebuildabot.game.units import (
 
 if TYPE_CHECKING:
     from clashroyalebuildabot.detectors.opponent_deck import OpponentDeck
+    from clashroyalebuildabot.game.cards import Card
 
 COLS, ROWS = 18, 32
 ALLY, ENEMY = 0, 1  # the rows of ScoredDetection.scores
@@ -39,10 +41,25 @@ ALLY, ENEMY = 0, 1  # the rows of ScoredDetection.scores
 class ScoredDetection(UnitDetection):
     """A detection with the model's scores for every unit, on both sides, on
     its tile, before it was named (UnitDetector.decode), so a track can
-    weigh every unit it might be, not only the one each frame named."""
+    weigh every unit it might be, not only the one each frame named.
+
+    ``x`` and ``y`` are optional sub-tile foot coordinates in tile-centre
+    space (tile ``k`` spans ``[k - 0.5, k + 0.5)`` in x and
+    ``(k - 0.5, k + 0.5]`` in y), falling back to ``position.tile_x`` and
+    ``position.tile_y`` when omitted."""
 
     scores: np.ndarray  # [2, len(units)]: ALLY and ENEMY rows, each 0 to 1
     units: Sequence[Unit]  # the unit each score is for
+    x: float | None = None
+    y: float | None = None
+
+    @property
+    def foot_x(self) -> float:
+        return float(self.position.tile_x) if self.x is None else self.x
+
+    @property
+    def foot_y(self) -> float:
+        return float(self.position.tile_y) if self.y is None else self.y
 
 
 @dataclass
@@ -63,6 +80,9 @@ class Track:
     vy: float = 0.0
     hits: int = 1
     born: float = 0.0  # when it was first detected
+    # True once matched to a card we just played here, so it's reported at
+    # once without waiting for CONFIRM_HITS.
+    confirmed: bool = False
     # The model's [2, units] scores for every unit on both sides on the
     # track's tile (ScoredDetection), summed over the frames it was
     # detected: with each older frame counting SCORE_FADE times the one
@@ -96,6 +116,21 @@ class Track:
         self.scores = self.SCORE_FADE * self.scores + det.scores
         self.total_scores += det.scores
         self._count_sides(det.scores)
+
+    def confirm_ally(
+        self,
+        units: Collection[Unit],
+        side_boost: float,
+        unit_boost: float,
+    ) -> None:
+        """Seed this track from a card we just played here: report it at
+        once and bias its side and unit scores toward the card's units."""
+        self.confirmed = True
+        self.side_votes[ALLY] += side_boost
+        for i, unit in enumerate(self.units):
+            if unit in units:
+                self.scores[ALLY, i] += unit_boost
+                self.total_scores[ALLY, i] += unit_boost
 
     def _count_sides(self, scores: np.ndarray) -> None:
         # Both sides' evidence, not only the side this frame chose.
@@ -140,8 +175,8 @@ class Track:
         """It as a detection, as unit."""
         position = Position(
             self.conf,
-            min(max(round(self.x), 0), COLS - 1),
-            min(max(round(self.y), 0), ROWS - 1),
+            min(max(math.floor(self.x + 0.5), 0), COLS - 1),
+            min(max(math.ceil(self.y - 0.5), 0), ROWS - 1),
         )
         return UnitDetection(unit, position)
 
@@ -184,9 +219,10 @@ class Tracker:
         detections: Sequence[ScoredDetection],
         sides: Sequence[int],
         now: float,
-    ) -> None:
+    ) -> list[tuple[Track, int]]:
         """Follow this frame's detections, each on the side (ALLY or
-        ENEMY) at its index in sides, at time now (seconds)."""
+        ENEMY) at its index in sides, at time now (seconds). Returns the
+        newly created ``(track, side)`` pairs."""
         dt = 0.0 if self._last is None else max(now - self._last, 0.0)
         self._last = now
         if dt > self.MAX_COAST:
@@ -212,9 +248,13 @@ class Tracker:
             for i, track in enumerate(self.tracks)
             if i in matched_tracks or now - track.seen <= self.MAX_COAST
         ]
+        created: list[tuple[Track, int]] = []
         for i, det in enumerate(detections):
             if i not in matched_dets:
-                self.tracks.append(self._new_track(det, now))
+                track = self._new_track(det, now)
+                self.tracks.append(track)
+                created.append((track, sides[i]))
+        return created
 
     def _costs(
         self, detections: Sequence[ScoredDetection], sides: Sequence[int]
@@ -228,8 +268,8 @@ class Tracker:
             unit, side = track.unit, track.best_side()
             for d, det in enumerate(detections):
                 distance = math.hypot(
-                    det.position.tile_x - track.x,
-                    det.position.tile_y - track.y,
+                    det.foot_x - track.x,
+                    det.foot_y - track.y,
                 )
                 if distance > self.GATE:
                     continue
@@ -241,7 +281,7 @@ class Tracker:
         return cost
 
     def _match(self, track: Track, det: ScoredDetection, now: float) -> None:
-        x, y = det.position.tile_x, det.position.tile_y
+        x, y = det.foot_x, det.foot_y
         old_x, old_y = track.x, track.y
         track.x += self.POSITION_WEIGHT * (x - track.x)
         track.y += self.POSITION_WEIGHT * (y - track.y)
@@ -269,13 +309,24 @@ class Tracker:
         self._next_id += 1
         return Track(
             id=self._next_id,
-            x=det.position.tile_x,
-            y=det.position.tile_y,
+            x=det.foot_x,
+            y=det.foot_y,
             seen=now,
             born=now,
             conf=det.position.conf,
             det=det,
         )
+
+
+@dataclass
+class _ExpectedPlay:
+    """A card of ours that just landed, waiting for its unit(s) to appear."""
+
+    units: frozenset[Unit]
+    tile_x: float
+    tile_y: float
+    expires: float
+    remaining: int
 
 
 class UnitTracker:
@@ -288,13 +339,25 @@ class UnitTracker:
     units (OpponentDeck.favour)."""
 
     # A unit is reported once it's been detected this many times, or at
-    # once if detected this sure (the detector's MIN_CONF).
+    # once if detected this sure.
     CONFIRM_HITS = 2
     INSTANT_CONF = 0.7
+    # How far from the tapped tile a newly detected ally can be and still
+    # be attributed to a recent play (covers swarm spread and foot offset).
+    PLAY_RADIUS = 3.0
+    # Extra seconds past a unit's deploy_time that a landed play stays active
+    # (longer for target_anywhere cards like Goblin Barrel and Miner that
+    # travel before deploying).
+    PLAY_WINDOW_MARGIN = 2.0
+    TRAVEL_WINDOW_MARGIN = 3.5
+    # Prior added to a newly detected ally matched to a recent play.
+    PLAY_SIDE_BOOST = 1.5
+    PLAY_UNIT_BOOST = 1.0
 
     def __init__(self, ally_units: Iterable[Unit]) -> None:
         self.ally_units = frozenset(ally_units)
         self.tracker = Tracker()
+        self._plays: list[_ExpectedPlay] = []
 
     @property
     def tracks(self) -> list[Track]:
@@ -302,6 +365,77 @@ class UnitTracker:
 
     def reset(self) -> None:
         self.tracker.reset()
+        self._plays.clear()
+
+    def record_play(
+        self, card: "Card", tile_x: int, tile_y: int, now: float
+    ) -> None:
+        """Record that ``card`` just landed on ``(tile_x, tile_y)`` at time
+        ``now`` (seconds), so newly detected allies nearby are confirmed
+        immediately and biased toward the card's units."""
+        if not card.units:
+            return
+        cards_data = game_data.data()["cards"]
+        units_data = game_data.data()["units"]
+        card_info = cards_data.get(card.name, {})
+        summon_count = sum(
+            summon["count"]
+            for summon in card_info.get("summons", ())
+            if summon.get("unit") in units_data
+        )
+        deploy_time = max(
+            (
+                units_data[unit.name].get("deploy_time") or 0.0
+                for unit in card.units
+                if unit.name in units_data
+            ),
+            default=1.0,
+        )
+        margin = (
+            self.TRAVEL_WINDOW_MARGIN
+            if card.target_anywhere
+            else self.PLAY_WINDOW_MARGIN
+        )
+        self._plays.append(
+            _ExpectedPlay(
+                units=frozenset(card.units),
+                tile_x=float(tile_x),
+                tile_y=float(tile_y),
+                expires=now + deploy_time + margin,
+                remaining=summon_count or 1,
+            )
+        )
+
+    def _apply_plays(
+        self, created: Sequence[tuple[Track, int]], now: float
+    ) -> None:
+        self._plays = [
+            play
+            for play in self._plays
+            if now <= play.expires and play.remaining > 0
+        ]
+        if not self._plays:
+            return
+        for track, side in created:
+            if side != ALLY:
+                continue
+            best_play: _ExpectedPlay | None = None
+            best_dist = self.PLAY_RADIUS
+            for play in self._plays:
+                if play.remaining <= 0:
+                    continue
+                dist = math.hypot(track.x - play.tile_x, track.y - play.tile_y)
+                if dist <= best_dist:
+                    best_dist = dist
+                    best_play = play
+            if best_play is not None:
+                track.confirm_ally(
+                    best_play.units,
+                    self.PLAY_SIDE_BOOST,
+                    self.PLAY_UNIT_BOOST,
+                )
+                best_play.remaining -= 1
+        self._plays = [play for play in self._plays if play.remaining > 0]
 
     def update(
         self,
@@ -313,11 +447,12 @@ class UnitTracker:
         """(allies, enemies) followed after this frame's detections at time
         now (seconds), the opponent's named in favour of their cards seen
         so far."""
-        self.tracker.step(
+        created = self.tracker.step(
             [*allies, *enemies],
             [ALLY] * len(allies) + [ENEMY] * len(enemies),
             now,
         )
+        self._apply_plays(created, now)
         favoured, others = opponent.favour()
         out_allies: list[UnitDetection] = []
         out_enemies: list[UnitDetection] = []
@@ -335,5 +470,7 @@ class UnitTracker:
     def _reported(self, track: Track) -> bool:
         # Until it's matched, a track's conf is its first detection's.
         return (
-            track.hits >= self.CONFIRM_HITS or track.conf >= self.INSTANT_CONF
+            track.confirmed
+            or track.hits >= self.CONFIRM_HITS
+            or track.conf >= self.INSTANT_CONF
         )

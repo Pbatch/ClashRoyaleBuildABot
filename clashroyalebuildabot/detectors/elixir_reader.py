@@ -25,7 +25,7 @@ from clashroyalebuildabot.constants.screenshot import (
 from clashroyalebuildabot.detectors import digit_model
 from clashroyalebuildabot.utils.image import crop
 
-MODEL_PATH = os.path.join(MODELS_DIR, "elixir_digits.onnx")
+MODEL_PATH = os.path.join(MODELS_DIR, "elixir_digits.xml")
 MAX_ELIXIR = 10
 
 # Where the fill starts, and how far each elixir takes it, in screenshot

@@ -1,6 +1,7 @@
-"""Starts, pauses and stops the bot on its own thread. No GUI code: the Qt
-window and any future API both drive the bot through this."""
+"""Starts, pauses and stops the bot on its own thread. The API and web UI
+drive the bot through this."""
 
+import contextlib
 import threading
 from collections.abc import Callable, Sequence
 from concurrent.futures import TimeoutError as FutureTimeout
@@ -9,6 +10,7 @@ from enum import StrEnum
 import numpy as np
 from loguru import logger
 
+from clashroyalebuildabot.actions import actions_for_deck
 from clashroyalebuildabot.actions.generic.action import Action
 from clashroyalebuildabot.bot.bot import Bot, Observation
 from clashroyalebuildabot.bot.plays import (
@@ -35,20 +37,20 @@ class BotController:
 
     Frame listeners are called on the bot's thread. Status listeners are
     called on whichever thread changed the status: the caller's for start,
-    stop and pause, the bot's when it finishes. A GUI must move the work to
-    its own thread before touching widgets.
+    stop and pause, the bot's when it finishes.
     """
 
     def __init__(
         self,
         config: Config,
-        actions: Sequence[type[Action]],
+        actions: Sequence[type[Action]] | None = None,
         policy: Policy | None = None,
     ) -> None:
-        """Each bot plays with policy if given, otherwise as
+        """Each bot plays with ``actions`` if given, otherwise the cards in
+        ``config.bot.deck``, and with ``policy`` if given, otherwise as
         ``bot.policy`` in the config says."""
         self.config = config
-        self.actions = actions
+        self._actions = actions
         self.policy = policy
         self._bot: Bot | None = None
         self._thread: threading.Thread | None = None
@@ -64,22 +66,46 @@ class BotController:
         self._status_listeners: list[Callable[[BotStatus], None]] = []
         self._config_listeners: list[Callable[[Config], None]] = []
         self._observation_listeners: list[Callable[[Observation], None]] = []
+        self._listeners_lock = threading.Lock()
         self._observation: Observation | None = None
-        # Serialises config changes, which may come from the GUI and the
-        # API at once, and the snapshot each new bot takes.
+        # Serialises concurrent config changes and the snapshot each new bot
+        # takes.
         self._config_lock = threading.RLock()
+
+    @property
+    def actions(self) -> Sequence[type[Action]]:
+        """The actions the next bot will play with."""
+        if self._actions is not None:
+            return self._actions
+        return actions_for_deck(self.config.bot.deck)
 
     def add_frame_listener(
         self, listener: Callable[[np.ndarray], None]
     ) -> None:
         """Called with each annotated frame while show_images is on."""
-        self._frame_listeners.append(listener)
+        with self._listeners_lock:
+            self._frame_listeners.append(listener)
+
+    def remove_frame_listener(
+        self, listener: Callable[[np.ndarray], None]
+    ) -> None:
+        """Stop calling listener with annotated frames."""
+        with self._listeners_lock, contextlib.suppress(ValueError):
+            self._frame_listeners.remove(listener)
 
     def add_observation_listener(
         self, listener: Callable[[Observation], None]
     ) -> None:
         """Called with every frame's Observation, on the bot's thread."""
-        self._observation_listeners.append(listener)
+        with self._listeners_lock:
+            self._observation_listeners.append(listener)
+
+    def remove_observation_listener(
+        self, listener: Callable[[Observation], None]
+    ) -> None:
+        """Stop calling listener with frame observations."""
+        with self._listeners_lock, contextlib.suppress(ValueError):
+            self._observation_listeners.remove(listener)
 
     @property
     def observation(self) -> Observation | None:
@@ -90,7 +116,8 @@ class BotController:
     @property
     def is_external(self) -> bool:
         """Whether the running bot plays what clients ask for."""
-        bot = self._bot
+        with self._lock:
+            bot = self._bot
         return bot is not None and bot.is_external
 
     def submit_play(
@@ -105,8 +132,10 @@ class BotController:
         wait until it has. Raises PlayRejected with the reason it wasn't
         made, including TIMEOUT if the bot didn't get to it in timeout
         seconds (it then never will)."""
-        bot = self._bot
-        if bot is None or self._stop_requested:
+        with self._lock:
+            bot = self._bot
+            stopping = self._stop_requested
+        if bot is None or stopping:
             raise PlayRejected(Reason.NOT_RUNNING, "The bot isn't running.")
         if not bot.is_external:
             raise PlayRejected(
@@ -132,7 +161,15 @@ class BotController:
     def add_config_listener(self, listener: Callable[[Config], None]) -> None:
         """Called with the config after every update_config(), on the
         thread that made the change."""
-        self._config_listeners.append(listener)
+        with self._listeners_lock:
+            self._config_listeners.append(listener)
+
+    def remove_config_listener(
+        self, listener: Callable[[Config], None]
+    ) -> None:
+        """Stop calling listener on config updates."""
+        with self._listeners_lock, contextlib.suppress(ValueError):
+            self._config_listeners.remove(listener)
 
     def update_config(self, changes: dict) -> None:
         """Apply some settings, e.g. ``{"bot": {"load_deck": True}}``. A
@@ -140,7 +177,9 @@ class BotController:
         ValidationError, changing nothing, if any setting is invalid."""
         with self._config_lock:
             apply_changes(self.config, changes)
-            for listener in self._config_listeners:
+            with self._listeners_lock:
+                listeners = list(self._config_listeners)
+            for listener in listeners:
                 listener(self.config)
 
     def add_status_listener(
@@ -148,25 +187,39 @@ class BotController:
     ) -> None:
         """Called with the new status after every change, including when
         the bot shuts down on its own after a crash."""
-        self._status_listeners.append(listener)
+        with self._listeners_lock:
+            self._status_listeners.append(listener)
+
+    def remove_status_listener(
+        self, listener: Callable[[BotStatus], None]
+    ) -> None:
+        """Stop calling listener on status changes."""
+        with self._listeners_lock, contextlib.suppress(ValueError):
+            self._status_listeners.remove(listener)
 
     @property
     def is_running(self) -> bool:
         """True from start() until the bot has fully shut down."""
-        return self._thread is not None
+        with self._lock:
+            return self._thread is not None
 
     @property
     def is_paused(self) -> bool:
-        bot = self._bot
+        with self._lock:
+            bot = self._bot
         return bot is not None and bot.is_paused
 
     @property
     def status(self) -> BotStatus:
-        if not self.is_running:
+        with self._lock:
+            running = self._thread is not None
+            stopping = self._stop_requested
+            bot = self._bot
+        if not running:
             return BotStatus.STOPPED
-        if self._stop_requested:
+        if stopping:
             return BotStatus.STOPPING
-        if self.is_paused:
+        if bot is not None and bot.is_paused:
             return BotStatus.PAUSED
         return BotStatus.RUNNING
 
@@ -205,8 +258,10 @@ class BotController:
 
     def pause(self) -> bool:
         """False if there's no running bot to pause, or it's paused."""
-        bot = self._bot
-        if bot is None or self._stop_requested or bot.is_paused:
+        with self._lock:
+            bot = self._bot
+            stopping = self._stop_requested
+        if bot is None or stopping or bot.is_paused:
             return False
         bot.pause()
         self._emit_status()
@@ -214,8 +269,10 @@ class BotController:
 
     def resume(self) -> bool:
         """False if there's no paused bot to resume."""
-        bot = self._bot
-        if bot is None or self._stop_requested or not bot.is_paused:
+        with self._lock:
+            bot = self._bot
+            stopping = self._stop_requested
+        if bot is None or stopping or not bot.is_paused:
             return False
         bot.resume()
         self._emit_status()
@@ -230,7 +287,8 @@ class BotController:
     def close(self, timeout: float = 10) -> None:
         """Stop the bot and wait for it. For app shutdown, so the screen
         recording doesn't outlive the app."""
-        thread = self._thread
+        with self._lock:
+            thread = self._thread
         self.stop()
         if thread is not None:
             thread.join(timeout=timeout)
@@ -238,23 +296,34 @@ class BotController:
     def _emit_status(self) -> None:
         with self._emit_lock:
             status = self.status
-            for listener in self._status_listeners:
+            with self._listeners_lock:
+                listeners = list(self._status_listeners)
+            for listener in listeners:
                 listener(status)
 
     def _emit_frame(self, frame: np.ndarray) -> None:
-        for listener in self._frame_listeners:
+        with self._listeners_lock:
+            listeners = list(self._frame_listeners)
+        for listener in listeners:
             listener(frame)
 
     def _emit_observation(self, observation: Observation) -> None:
         self._observation = observation
-        for listener in self._observation_listeners:
+        with self._listeners_lock:
+            listeners = list(self._observation_listeners)
+        for listener in listeners:
             listener(observation)
 
     def _run(self, config: Config) -> None:
         """Runs on the bot's thread, with the config it started with."""
         try:
+            actions = (
+                self._actions
+                if self._actions is not None
+                else actions_for_deck(config.bot.deck)
+            )
             bot = Bot(
-                actions=self.actions,
+                actions=actions,
                 config=config,
                 on_frame=self._emit_frame,
                 on_observation=self._emit_observation,
@@ -265,10 +334,12 @@ class BotController:
                 stop_now = self._stop_requested
             if stop_now:
                 bot.stop()
+            elif bot.is_paused:
+                self._emit_status()
             bot.run()
         except Exception as e:
             # Raising here would only reach the console, so log instead:
-            # that reaches the console, the log file and the GUI.
+            # that reaches the console, the log file and the API event stream.
             if not isinstance(e, WikifiedError):
                 crash = WikifiedError("003", "Bot crashed.")
                 crash.__cause__ = e
