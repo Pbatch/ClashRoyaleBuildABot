@@ -50,16 +50,16 @@ RESULTS_CENTRE_OK_BOX = (142, 578, 226, 615)
 # than others, so each box reaches 4 pixels above the bar, where the HP's
 # digits would otherwise be cut off.
 PRINCESS_TOWER_BOXES = {
-    "left_enemy_princess": (65, 104, 130, 132),
-    "right_enemy_princess": (245, 104, 310, 132),
-    "left_ally_princess": (65, 400, 130, 430),
-    "right_ally_princess": (245, 400, 310, 430),
+    "left_enemy_princess": (65, 104, 129, 136),
+    "right_enemy_princess": (245, 104, 309, 136),
+    "left_ally_princess": (65, 400, 129, 432),
+    "right_ally_princess": (245, 400, 309, 432),
 }
 # Until it's first hit, a king tower shows only its badge, in the middle of
 # its box.
 KING_TOWER_BOXES = {
-    "enemy_king": (147, 37, 221, 64),
-    "ally_king": (147, 488, 221, 515),
+    "enemy_king": (147, 37, 221, 69),
+    "ally_king": (147, 488, 221, 520),
 }
 
 # The battle timer in the top-right corner: "Time left:" (or "Overtime:")

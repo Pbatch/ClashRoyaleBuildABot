@@ -37,9 +37,10 @@ def frame(**crops: str) -> np.ndarray:
     keyword names a tower, its value the crop to paste there."""
     image = np.zeros((652, 368, 3), np.uint8)
     for tower, name in crops.items():
-        left, top, right, bottom = TOWER_BOXES[tower]
+        left, top, _, _ = TOWER_BOXES[tower]
         crop = load(os.path.join(DATA, f"{name}.png"))
-        image[top:bottom, left:right] = crop
+        h, w = crop.shape[:2]
+        image[top : top + h, left : left + w] = crop
     return image
 
 
