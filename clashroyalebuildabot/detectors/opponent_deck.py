@@ -16,13 +16,14 @@ favour): they favour their known cards' units, and once their deck is
 complete, they name only those.
 """
 
+from collections import Counter
 from collections.abc import Iterable
 from itertools import combinations
 from typing import TYPE_CHECKING
 
 from loguru import logger
 
-from clashroyalebuildabot.detectors.unit_tracker import ENEMY
+from clashroyalebuildabot.detectors.unit_tracker import ALLY, ENEMY
 from clashroyalebuildabot.game.cards import DECK_SIZE, Card, Cards
 from clashroyalebuildabot.game.units import Unit
 
@@ -56,6 +57,14 @@ class OpponentDeck:
     # A unit's track that breaks and starts again in the same fight
     # doesn't count twice.
     REPLAY_GAP = 5.0
+    # A single track also names a card without waiting for a second play
+    # once it has been detected this many times over at least SURE_DURATION
+    # seconds, with enemy side votes at least SURE_SIDE_RATIO times ally
+    # votes. Useful for buildings and heavy units that live long and aren't
+    # replayed quickly.
+    SURE_FRAMES = 25
+    SURE_DURATION = 4.0
+    SURE_SIDE_RATIO = 3.0
     # How much an enemy unit from a card the opponent hasn't been seen to
     # play is rated, against one from a card they have (see favour).
     NEW_CARD_WEIGHT = 0.5
@@ -65,24 +74,39 @@ class OpponentDeck:
         # Units seen whose card isn't known yet: more than one card makes
         # them, and none of those is known.
         self.unresolved: set[Unit] = set()
-        # What each of their tracks is, and when it started, by track id,
-        # in the order they were first counted. Sightings from saw() have
-        # negative ids and no start: they count as sure.
-        self._seen: dict[int, tuple[Unit, float | None]] = {}
+        # What each of their tracks is, when it started, and whether that
+        # sighting alone is sure, by track id, in the order they were first
+        # counted. Sightings from saw() have negative ids, no start, and
+        # sure=True.
+        self._seen: dict[int, tuple[Unit, float | None, bool]] = {}
+        self._next_saw = -1
+        self._complete = False
+        self._possible: set[Unit] = set()
 
     def reset(self) -> None:
         self.cards = []
         self.unresolved = set()
         self._seen = {}
+        self._next_saw = -1
+        self._complete = False
+        self._possible = set()
 
     def update(self, tracks: Iterable["Track"]) -> None:
         """Learn from the tracked units after a frame: the opponent's that
         have been detected at least MIN_FRAMES times."""
         changed = False
         for track in tracks:
-            if track.ally or track.hits < self.MIN_FRAMES:
+            if track.ally:
+                if self._seen.pop(track.id, None) is not None:
+                    changed = True
                 continue
-            seen = (track.best_unit(ENEMY, recent=False), track.born)
+            if track.hits < self.MIN_FRAMES:
+                continue
+            seen = (
+                track.best_unit(ENEMY, recent=False),
+                track.born,
+                self._is_sure(track),
+            )
             if self._seen.get(track.id) != seen:
                 self._seen[track.id] = seen
                 changed = True
@@ -91,8 +115,19 @@ class OpponentDeck:
 
     def saw(self, unit: Unit) -> None:
         """Count a unit the opponent surely played."""
-        self._seen[-1 - len(self._seen)] = (unit, None)
+        self._seen[self._next_saw] = (unit, None, True)
+        self._next_saw -= 1
         self._rebuild()
+
+    def _is_sure(self, track: "Track") -> bool:
+        """Whether one track alone is clear and long-lived enough to name
+        its card without waiting for a second play."""
+        return (
+            track.hits >= self.SURE_FRAMES
+            and track.seen - track.born >= self.SURE_DURATION
+            and track.side_votes[ENEMY]
+            >= self.SURE_SIDE_RATIO * track.side_votes[ALLY]
+        )
 
     def favour(self) -> tuple[set[Unit], float]:
         """How to name the opponent's units: (favoured, others) for
@@ -110,14 +145,13 @@ class OpponentDeck:
         card named by more tracks than another is kept first, should the
         units seen name more cards than a deck holds (some must be
         misnamed)."""
+        counts = Counter(u for u, _, _ in self._seen.values())
         support: dict[Card, int] = {}
         ambiguous: list[Unit] = []
-        for unit in self._played_twice():
+        for unit in self._confirmed_units():
             cards = CARDS_OF.get(unit, ())
             if len(cards) == 1:
-                support[cards[0]] = support.get(cards[0], 0) + sum(
-                    u == unit for u, _ in self._seen.values()
-                )
+                support[cards[0]] = support.get(cards[0], 0) + counts[unit]
             elif cards:
                 ambiguous.append(unit)
         cards = list(support)  # first seen first
@@ -133,54 +167,103 @@ class OpponentDeck:
                 logger.info(f"Opponent plays {card.name}")
         self.cards = cards
         self.unresolved = {u for u in ambiguous if not self._made_by_known(u)}
+        self._complete = len(self.cards) + len(self._cover()) >= DECK_SIZE
+        units = {unit for card in self.cards for unit in card.units}
+        units |= self.unresolved
+        if self._complete:
+            for unit in self.unresolved:
+                for card in CARDS_OF[unit]:
+                    units.update(card.units)
+        self._possible = units
 
-    def _played_twice(self) -> list[Unit]:
-        """The units seen in two plays, or surely played (saw), in the order
-        they were first seen."""
-        starts: dict[Unit, list[float | None]] = {}
-        for unit, born in self._seen.values():
-            starts.setdefault(unit, []).append(born)
-        units = []
-        for unit, born in starts.items():
-            times = [t for t in born if t is not None]
-            sure = len(times) < len(born)
-            if sure or max(times) - min(times) >= self.REPLAY_GAP:
-                units.append(unit)
-        return units
+    def _confirmed_units(self) -> list[Unit]:
+        """The units seen in two plays, followed clearly on one long track,
+        or surely played (saw), in the order they were first seen."""
+        starts: dict[Unit, list[float]] = {}
+        sure_units: set[Unit] = set()
+        order: list[Unit] = []
+        for unit, born, sure in self._seen.values():
+            if unit not in starts:
+                starts[unit] = []
+                order.append(unit)
+            if born is not None:
+                starts[unit].append(born)
+            if sure:
+                sure_units.add(unit)
+        return [
+            unit
+            for unit in order
+            if unit in sure_units
+            or (
+                starts[unit]
+                and max(starts[unit]) - min(starts[unit]) >= self.REPLAY_GAP
+            )
+        ]
 
     @property
     def complete(self) -> bool:
         """Whether every card of theirs that makes units is known: the deck
         has no room for another."""
-        return len(self.cards) + len(self._cover()) >= DECK_SIZE
+        return self._complete
 
     def possible_units(self) -> set[Unit]:
         """The units their known cards make, plus the unresolved units.
         Once the deck is complete, any unit the opponent can play is one
         of these, as the unresolved units must come from one of their
         cards and every card that makes them is counted."""
-        units = {unit for card in self.cards for unit in card.units}
-        units |= self.unresolved
-        if self.complete:
-            for unit in self.unresolved:
-                for card in CARDS_OF[unit]:
-                    units.update(card.units)
-        return units
+        return set(self._possible)
 
     def _made_by_known(self, unit: Unit) -> bool:
         return any(unit in card.units for card in self.cards)
 
     def _cover(self) -> tuple[Card, ...]:
-        """The fewest cards that make every unresolved unit. There are only
-        ever a handful of unresolved units, so every set of their cards is
-        tried, smallest first."""
+        """The fewest cards that make every unresolved unit.
+
+        Candidates with identical coverage on the unresolved units collapse
+        to one representative, strictly dominated candidates are pruned,
+        and any card that is the sole cover of an unresolved unit is taken
+        directly before searching the remainder."""
+        remaining = set(self.unresolved)
+        if not remaining:
+            return ()
         candidates = sorted(
-            {c for u in self.unresolved for c in CARDS_OF[u]},
+            {c for u in remaining for c in CARDS_OF[u]},
             key=lambda c: c.name,
         )
-        for size in range(len(self.unresolved) + 1):
-            for cover in combinations(candidates, size):
-                made = {u for card in cover for u in card.units}
-                if self.unresolved <= made:
-                    return cover
+        forced: list[Card] = []
+        pool: list[tuple[frozenset[Unit], Card]] = [
+            (frozenset(c.units) & remaining, c) for c in candidates
+        ]
+        while remaining:
+            # Collapse cards with identical coverage on remaining units,
+            # keeping the first alphabetically, then drop strictly dominated.
+            by_cov: dict[frozenset[Unit], Card] = {}
+            for cov, card in pool:
+                cov_rem = cov & remaining
+                if cov_rem:
+                    by_cov.setdefault(cov_rem, card)
+            pool = [
+                (cov, card)
+                for cov, card in by_cov.items()
+                if not any(cov < other for other in by_cov)
+            ]
+            # Any unit covered by only one remaining candidate forces it.
+            picked = False
+            for unit in list(remaining):
+                covering = [(cov, card) for cov, card in pool if unit in cov]
+                if len(covering) == 1:
+                    cov, card = covering[0]
+                    forced.append(card)
+                    remaining -= cov
+                    picked = True
+                    break
+            if not picked:
+                break
+        if not remaining:
+            return tuple(forced)
+        for size in range(1, len(remaining) + 1):
+            for cover in combinations(pool, size):
+                made = set().union(*(cov for cov, _ in cover))
+                if remaining <= made:
+                    return (*forced, *(card for _, card in cover))
         raise AssertionError("every unresolved unit has a card")

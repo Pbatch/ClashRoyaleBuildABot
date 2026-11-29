@@ -1,6 +1,7 @@
 from collections.abc import Iterable, Sequence
 
 import numpy as np
+import pytest
 
 from clashroyalebuildabot.detectors.opponent_deck import OpponentDeck
 from clashroyalebuildabot.detectors.unit_tracker import (
@@ -105,6 +106,7 @@ def play(
     frames: Iterable[Sequence[float]],
     start: float = 0.0,
     side: int = ENEMY,
+    dt: float = 0.1,
 ) -> Tracker:
     """Have tracker follow one unit from time start, scored over UNITS as
     each frame in frames says, on side."""
@@ -115,7 +117,7 @@ def play(
         det = ScoredDetection(
             unit, Position(0.9, 5, 20), scores=both, units=UNITS
         )
-        tracker.step([det], [side], now=start + i * 0.1)
+        tracker.step([det], [side], now=start + i * dt)
     return tracker
 
 
@@ -156,16 +158,117 @@ def test_a_card_counted_too_soon_is_dropped_once_seen_better() -> None:
     # As on a recorded battle: a Dark Prince taken for a Rascal Boy as it's
     # deployed, then seen as a Dark Prince.
     deck = OpponentDeck()
-    deck.saw(Units.RASCAL_BOY)  # the other play, sure of it
     rascal, prince = [0.8, 0.3, 0], [0.2, 0.9, 0]
-    tracker = play(Tracker(), [rascal] * 5)
+    tracker = play(Tracker(), [rascal] * OpponentDeck.MIN_FRAMES, start=0.0)
+    deck.update(tracker.tracks)
+    assert deck.cards == []
+    # A second play starts misread as Rascal Boy, naming Rascals...
+    play(tracker, [rascal] * OpponentDeck.MIN_FRAMES, start=LATER)
     deck.update(tracker.tracks)
     assert names(deck.cards) == ["rascals"]
+    # ...then is seen clearly as Dark Prince: Rascals is dropped.
     deck.saw(Units.DARK_PRINCE)
-    play(tracker, [prince] * 10, start=0.5)
+    play(tracker, [prince] * 10, start=LATER + 0.5)
     deck.update(tracker.tracks)
-    assert names(deck.cards) == ["rascals", "dark_prince"]
-    assert deck._seen[1][0] == Units.DARK_PRINCE  # the track, seen better
+    assert names(deck.cards) == ["dark_prince"]
+
+
+def test_track_that_flips_to_ally_is_evicted() -> None:
+    deck = OpponentDeck()
+    tracker = play(Tracker(), [PEKKA] * OpponentDeck.MIN_FRAMES, start=0.0)
+    deck.update(tracker.tracks)
+    # Second play initially misread as enemy, naming Pekka.
+    play(tracker, [PEKKA] * OpponentDeck.MIN_FRAMES, start=LATER, side=ENEMY)
+    deck.update(tracker.tracks)
+    assert names(deck.cards) == ["pekka"]
+    # Subsequent frames strongly vote ALLY on the same track: it flips side
+    # and is evicted, dropping Pekka.
+    play(
+        tracker,
+        [PEKKA] * (OpponentDeck.MIN_FRAMES + 2),
+        start=LATER + 0.5,
+        side=ALLY,
+    )
+    deck.update(tracker.tracks)
+    assert deck.cards == []
+
+
+def test_saw_does_not_collide_after_eviction() -> None:
+    deck = OpponentDeck()
+    deck.saw(Units.GOLEM)
+    tracker = play(Tracker(), [PEKKA] * OpponentDeck.MIN_FRAMES, start=0.0)
+    deck.update(tracker.tracks)
+    # Flip the tracked unit to ally so its entry is evicted from _seen.
+    play(
+        tracker,
+        [PEKKA] * (OpponentDeck.MIN_FRAMES + 2),
+        start=0.5,
+        side=ALLY,
+    )
+    deck.update(tracker.tracks)
+    deck.saw(Units.HOG_RIDER)
+    assert names(deck.cards) == ["golem", "hog_rider"]
+
+
+def test_cover_is_cached_between_rebuilds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    deck = OpponentDeck()
+    calls = 0
+    orig_cover = deck._cover
+
+    def counting_cover() -> tuple[Card, ...]:
+        nonlocal calls
+        calls += 1
+        return orig_cover()
+
+    monkeypatch.setattr(deck, "_cover", counting_cover)
+    deck.saw(Units.GOBLIN)
+    assert calls == 1
+    _ = deck.complete
+    _ = deck.possible_units()
+    _ = deck.favour()
+    _ = deck.favour()
+    assert calls == 1
+
+
+def test_long_clear_single_track_confirms_without_replay() -> None:
+    deck = OpponentDeck()
+    dt = OpponentDeck.SURE_DURATION / (OpponentDeck.SURE_FRAMES - 1)
+    tracker = play(Tracker(), [PEKKA] * OpponentDeck.SURE_FRAMES, dt=dt)
+    deck.update(tracker.tracks)
+    assert names(deck.cards) == ["pekka"]
+
+
+def test_single_track_needs_both_frames_and_duration() -> None:
+    # Enough frames, too short in duration.
+    deck = OpponentDeck()
+    tracker = play(Tracker(), [PEKKA] * OpponentDeck.SURE_FRAMES, dt=0.1)
+    deck.update(tracker.tracks)
+    assert deck.cards == []
+
+    # Long enough in duration, too few frames.
+    deck = OpponentDeck()
+    few = OpponentDeck.SURE_FRAMES - 1
+    dt = (OpponentDeck.SURE_DURATION + 1.0) / (few - 1)
+    tracker = play(Tracker(), [PEKKA] * few, dt=dt)
+    deck.update(tracker.tracks)
+    assert deck.cards == []
+
+
+def test_contested_side_single_track_does_not_confirm() -> None:
+    deck = OpponentDeck()
+    tracker = Tracker()
+    dt = OpponentDeck.SURE_DURATION / (OpponentDeck.SURE_FRAMES - 1)
+    # Enemy score 0.9 vs ally score 0.5 -> ratio 1.8 < SURE_SIDE_RATIO (3.0)
+    both = np.array([[0.0, 0.0, 0.5], [0.0, 0.0, 0.9]], dtype=np.float32)
+    for i in range(OpponentDeck.SURE_FRAMES):
+        det = ScoredDetection(
+            Units.PEKKA, Position(0.9, 5, 20), scores=both, units=UNITS
+        )
+        tracker.step([det], [ENEMY], now=i * dt)
+    deck.update(tracker.tracks)
+    assert deck.cards == []
 
 
 def test_our_units_are_not_theirs() -> None:
@@ -195,3 +298,27 @@ def test_reset_forgets_the_battle() -> None:
     assert deck.cards == []
     assert deck.unresolved == set()
     assert Cards.PEKKA not in deck.cards
+
+
+def test_cover_handles_many_unresolved_units() -> None:
+    deck = OpponentDeck()
+    ambiguous = [
+        Units.GOBLIN,
+        Units.SKELETON,
+        Units.BOMB,
+        Units.BARBARIAN,
+        Units.SPEAR_GOBLIN,
+        Units.BAT,
+        Units.FIRE_SPIRIT,
+        Units.MINION,
+        Units.MUSKETEER,
+        Units.ROYAL_RECRUIT,
+    ]
+    for unit in ambiguous:
+        deck.saw(unit)
+    cover = deck._cover()
+    # Goblin and Spear Goblin share a single card (e.g. Goblin Gang); the
+    # remaining eight ambiguous units each need their own card -> 9 total.
+    assert len(cover) == len(ambiguous) - 1
+    assert deck.unresolved <= {u for card in cover for u in card.units}
+    assert deck.complete
