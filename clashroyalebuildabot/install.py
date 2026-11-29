@@ -84,10 +84,10 @@ MODEL_FILES: dict[str, str] = {
         "23a19eef13e92531c44bad88f7eaa9805e64a4850d586038f0c09044eb64056a"
     ),
     "tower_hp_digits.xml": (
-        "0b614dd784592ba77f9cc7fc724a134a6c1d873e912b5fb5f956e279cabf6bbf"
+        "d705e2602257463875310a27c32abcd4dc49a757ab6dca2d6a04a611792d2e99"
     ),
     "tower_hp_digits.bin": (
-        "47f3fc00726773ebbb9b4aaa67d8b5818163bf646b974ffe79a94ea0f35f0622"
+        "2d1f59590d2f4dd9d32853d18399dd5adeec48d6f7b295d723247e9f42bca22d"
     ),
     "units_tiles.xml": (
         "32f7b77bad7483fad5e3dc0242e61367625bd796f5e1a425c191929e1b8d993a"
