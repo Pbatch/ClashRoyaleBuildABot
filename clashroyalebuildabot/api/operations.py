@@ -12,7 +12,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from types import FunctionType
-from typing import Any, Literal
+from typing import Any, Literal, get_type_hints
 
 import cv2
 import numpy as np
@@ -82,6 +82,12 @@ class Jpeg:
     data: bytes
 
 
+def returns_jpeg(fn: Callable[..., Any]) -> bool:
+    """Whether ``fn``'s return annotation is ``Jpeg`` (safe with stringified
+    annotations)."""
+    return get_type_hints(fn, localns={"Jpeg": Jpeg}).get("return") is Jpeg
+
+
 def encode_jpeg(frame: np.ndarray) -> bytes:
     """An RGB frame as JPEG bytes."""
     bgr = cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)
@@ -120,14 +126,21 @@ class LatestFrame:
     stops, so an old battle isn't mistaken for the current one."""
 
     def __init__(self, controller: BotController) -> None:
+        self._controller = controller
         self._frame: np.ndarray | None = None
+        self._jpeg: bytes | None = None
         self._lock = threading.Lock()
         controller.add_frame_listener(self._set)
         controller.add_status_listener(self._on_status)
 
+    def close(self) -> None:
+        self._controller.remove_frame_listener(self._set)
+        self._controller.remove_status_listener(self._on_status)
+
     def _set(self, frame: np.ndarray | None) -> None:
         with self._lock:
             self._frame = frame
+            self._jpeg = None
 
     def _on_status(self, status: BotStatus) -> None:
         if status == BotStatus.STOPPED:
@@ -136,6 +149,20 @@ class LatestFrame:
     def get(self) -> np.ndarray | None:
         with self._lock:
             return self._frame
+
+    def get_jpeg(self) -> bytes | None:
+        """The latest frame as JPEG bytes, encoded at most once per frame."""
+        with self._lock:
+            if self._jpeg is not None:
+                return self._jpeg
+            frame = self._frame
+        if frame is None:
+            return None
+        data = encode_jpeg(frame)
+        with self._lock:
+            if self._frame is frame:
+                self._jpeg = data
+        return data
 
 
 def _stats(get: Callable[[], dict[str, Any]]) -> dict[str, Any]:
@@ -155,9 +182,14 @@ def _validation_message(error: ValidationError) -> str:
     return f"Invalid settings, so none were changed. {problems}"
 
 
-def operations(controller: BotController) -> list[Operation]:
+def operations(
+    controller: BotController,
+    *,
+    latest_frame: LatestFrame | None = None,
+) -> list[Operation]:
     """Everything the API can do with controller."""
-    latest_frame = LatestFrame(controller)
+    if latest_frame is None:
+        latest_frame = LatestFrame(controller)
 
     def changed_or_conflict(changed: bool, action: str) -> StatusOut:
         status = controller.status
@@ -222,8 +254,8 @@ def operations(controller: BotController) -> list[Operation]:
         """What doesn't change during a battle: the tile grid and where the
         towers stand, the bot's deck, every card and unit by name, the
         elixir timeline, tower stats and card levels. Read it once."""
-        deck = [action.CARD for action in controller.actions]
-        return meta(deck, controller.config.bot.policy)
+        deck = [action.CARD for action in controller.active_actions]
+        return meta(deck, controller.active_policy)
 
     def get_unit(
         name: str, level: int = game_data.DEFAULT_LEVEL
@@ -265,7 +297,7 @@ def operations(controller: BotController) -> list[Operation]:
             )
         frame = observation.frame if observation else None
         if not controller.is_external:
-            blocked: str | None = Reason.BUILTIN_POLICY
+            blocked: Reason | None = Reason.BUILTIN_POLICY
         elif controller.is_paused:
             blocked = Reason.PAUSED
         elif observation is None:
@@ -277,7 +309,7 @@ def operations(controller: BotController) -> list[Operation]:
             if observation.pending is not None:
                 blocked = Reason.PLAY_PENDING
             elif not cards:
-                blocked = "no_affordable_card"
+                blocked = Reason.NO_AFFORDABLE_CARD
             else:
                 blocked = None
             return ActionsOut(frame=frame, blocked_by=blocked, cards=cards)
@@ -304,39 +336,56 @@ def operations(controller: BotController) -> list[Operation]:
     def screenshot() -> Jpeg:
         """The latest annotated frame, as a JPEG: the screen with what the
         bot detected drawn on it. Needs visuals.show_images on."""
-        frame = latest_frame.get()
-        if frame is None:
+        data = latest_frame.get_jpeg()
+        if data is None:
             raise ApiError(
                 404,
                 "No frame yet: the bot isn't running, or visuals.show_images "
                 "is off.",
             )
-        return Jpeg(encode_jpeg(frame))
+        return Jpeg(data)
 
+    conflict = {409: {"description": "Invalid state transition."}}
     rejection = {409: {"model": RejectionOut, "description": "Not played."}}
     return [
         Operation(get_status, "GET", "/status", read_only=True),
-        Operation(start, "POST", "/start"),
-        Operation(stop, "POST", "/stop"),
-        Operation(pause, "POST", "/pause"),
-        Operation(resume, "POST", "/resume"),
+        Operation(start, "POST", "/start", responses=conflict),
+        Operation(stop, "POST", "/stop", responses=conflict),
+        Operation(pause, "POST", "/pause", responses=conflict),
+        Operation(resume, "POST", "/resume", responses=conflict),
         Operation(get_config, "GET", "/config", read_only=True),
-        Operation(update_config, "PATCH", "/config"),
-        Operation(save_config, "POST", "/config/save"),
+        Operation(
+            update_config,
+            "PATCH",
+            "/config",
+            responses={422: {"description": "Invalid settings."}},
+        ),
+        Operation(
+            save_config,
+            "POST",
+            "/config/save",
+            responses={500: {"description": "Couldn't save config.yaml."}},
+        ),
         Operation(get_meta, "GET", "/meta", read_only=True),
         Operation(
             get_unit,
             "GET",
             "/units/{name}",
             read_only=True,
-            responses={404: {"description": "No such unit."}},
+            responses={
+                404: {"description": "No such unit."},
+                422: {"description": "Invalid level."},
+            },
         ),
         Operation(
             get_card,
             "GET",
             "/cards/{name}",
             read_only=True,
-            responses={404: {"description": "No such card."}},
+            responses={
+                404: {"description": "No such card."},
+                422: {"description": "Invalid level."},
+            },
         ),
         Operation(
             get_state,

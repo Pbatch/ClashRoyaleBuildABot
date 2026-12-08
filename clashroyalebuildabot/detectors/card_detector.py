@@ -13,7 +13,6 @@ import os
 from collections.abc import Sequence
 from functools import cache
 
-import cv2
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
@@ -22,7 +21,7 @@ from clashroyalebuildabot.constants.screenshot import CARD_BOXES
 from clashroyalebuildabot.detectors import openvino_model
 from clashroyalebuildabot.game.cards import Card
 from clashroyalebuildabot.utils.error_handling import WikifiedError
-from clashroyalebuildabot.utils.image import crop
+from clashroyalebuildabot.utils.image import crop, resize
 
 MODEL_PATH = os.path.join(MODELS_DIR, "card_embedder.xml")
 EMBEDDINGS_PATH = os.path.join(MODELS_DIR, "card_embeddings.npz")
@@ -34,8 +33,8 @@ EMPTY_ART = "blank"
 def art_embeddings(path: str = EMBEDDINGS_PATH) -> dict[str, np.ndarray]:
     """Every card art's vector, by art name: ``<card>`` and, for an
     evolution, ``<card>_ev1``."""
-    data = np.load(path)
-    return dict(zip(data["names"].tolist(), data["vectors"], strict=True))
+    with np.load(path) as data:
+        return dict(zip(data["names"].tolist(), data["vectors"], strict=True))
 
 
 class CardDetector:
@@ -67,6 +66,7 @@ class CardDetector:
     ) -> None:
         # What a position can hold: a deck card, or nothing (one None per
         # position, since every position holds a different entry).
+        self._deck_size = len(cards)
         self.cards: list[Card | None] = [*cards, *([None] * self.HAND_SIZE)]
         self.grey_std_threshold = grey_std_threshold
         self.model = openvino_model.load(model_path)
@@ -80,36 +80,29 @@ class CardDetector:
     def _deck_art(self, path: str) -> tuple[np.ndarray, np.ndarray]:
         """The vector of every art of the deck's cards (a card with an
         evolution has both arts, since an evolved card is drawn with the
-        other), and the index in self.cards each belongs to. An empty slot
-        has the blank slot's art."""
+        other), and the index in self.cards each belongs to. The blank
+        slot's art is stored once at the end of art_vectors."""
         vectors = art_embeddings(path)
         arts, owners = [], []
-        for i, card in enumerate(self.cards):
-            art = EMPTY_ART if card is None else card.name
+        for i, card in enumerate(self.cards[: self._deck_size]):
+            assert card is not None
+            art = card.name
             if art not in vectors:
                 raise WikifiedError("005", f"No card embedding for {art}.")
             for name in (art, f"{art}_ev1"):
                 if name in vectors:
                     arts.append(vectors[name])
                     owners.append(i)
-        return np.stack(arts), np.array(owners)
+        if EMPTY_ART not in vectors:
+            raise WikifiedError("005", f"No card embedding for {EMPTY_ART}.")
+        arts.append(vectors[EMPTY_ART])
+        return np.stack(arts), np.array(owners, dtype=np.int64)
 
     def embed(self, crops: Sequence[np.ndarray]) -> np.ndarray:
         """(positions, dim) unit vectors, one per card position. Each is
         resized to the model's input as it was in training."""
         height, width = self.model.input_size
-        batch = np.stack(
-            [
-                cv2.resize(
-                    c,
-                    (width, height),
-                    interpolation=cv2.INTER_AREA
-                    if c.shape[0] > height
-                    else cv2.INTER_LINEAR,
-                )
-                for c in crops
-            ]
-        )
+        batch = np.stack([resize(c, (width, height)) for c in crops])
         return self.model(batch)
 
     def _match_costs(self, crops: list[np.ndarray]) -> np.ndarray:
@@ -119,6 +112,7 @@ class CardDetector:
         costs = np.full((len(crops), len(self.cards)), np.inf)
         for art, owner in enumerate(self.art_owners):
             costs[:, owner] = np.minimum(costs[:, owner], art_costs[:, art])
+        costs[:, self._deck_size :] = art_costs[:, -1:]
         return costs
 
     def _apply_memory(self, costs: np.ndarray) -> np.ndarray:

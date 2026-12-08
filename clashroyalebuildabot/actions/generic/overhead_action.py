@@ -18,5 +18,5 @@ class OverheadAction(Action):
                 det.position.tile_y - self.tile_y,
             )
             if distance < 1:
-                score = [1, -distance]
+                score = max(score, [1, -distance])
         return score

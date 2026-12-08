@@ -41,6 +41,8 @@ WAITING_SCREENS = {ScreenName.UNKNOWN}
 # Seconds between looks at a screen outside a battle. Nothing there needs
 # an answer faster.
 SCREEN_POLL_DELAY = 0.5
+# How long to wait before retrying an end-of-game tap that didn't take.
+END_OF_GAME_RETRY_DELAY = 10.0
 # The most steps a second: the bot reads the screen and decides what to
 # play at most this often, on a fixed schedule.
 MAX_FPS = 10
@@ -145,8 +147,8 @@ class Bot:
         """
         self.actions = actions
         self.auto_start = config.bot.auto_start_game
-        self.end_of_game_clicked = False
-        self.bypass_end_of_game_clicked = False
+        self._end_of_game_clicked_at: float | None = None
+        self._bypass_end_of_game_clicked_at: float | None = None
         self._stop_event = threading.Event()
         self._pause_event = threading.Event()
 
@@ -310,21 +312,38 @@ class Bot:
             )
             return state
 
+        now = time.monotonic()
         if new_screen == ScreenName.END_OF_GAME:
-            if not self.end_of_game_clicked:
+            if (
+                self._end_of_game_clicked_at is None
+                or now - self._end_of_game_clicked_at
+                >= END_OF_GAME_RETRY_DELAY
+            ):
                 self._click_screen(ScreenName.END_OF_GAME)
-                self.end_of_game_clicked = True
+                self._end_of_game_clicked_at = now
                 self._log_and_wait("Clicked END_OF_GAME screen", 2)
+            else:
+                self._log_and_wait(
+                    f"Waiting on the {new_screen} screen", SCREEN_POLL_DELAY
+                )
             return state
-        self.end_of_game_clicked = False
+        self._end_of_game_clicked_at = None
 
         if new_screen == ScreenName.BYPASS_END_OF_GAME:
-            if not self.bypass_end_of_game_clicked:
+            if (
+                self._bypass_end_of_game_clicked_at is None
+                or now - self._bypass_end_of_game_clicked_at
+                >= END_OF_GAME_RETRY_DELAY
+            ):
                 self._click_screen(ScreenName.BYPASS_END_OF_GAME)
-                self.bypass_end_of_game_clicked = True
+                self._bypass_end_of_game_clicked_at = now
                 self._log_and_wait("Clicked BYPASS_END_OF_GAME screen", 2)
+            else:
+                self._log_and_wait(
+                    f"Waiting on the {new_screen} screen", SCREEN_POLL_DELAY
+                )
             return state
-        self.bypass_end_of_game_clicked = False
+        self._bypass_end_of_game_clicked_at = None
 
         if self.auto_start and new_screen == ScreenName.LOBBY:
             self._click_screen(ScreenName.LOBBY)
@@ -467,9 +486,7 @@ class Bot:
         except KeyboardInterrupt:
             pass
         finally:
-            self.requests.reject_waiting(
-                Reason.NOT_RUNNING, "The bot has stopped."
-            )
+            self.requests.close(Reason.NOT_RUNNING, "The bot has stopped.")
             self.state_reader.close()
             self.emulator.close()
         logger.info("Thanks for using CRBAB, see you next time!")

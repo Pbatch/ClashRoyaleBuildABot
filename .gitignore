@@ -18,3 +18,7 @@ crbab-venv/
 # User settings (defaults are in clashroyalebuildabot/default_config.yaml)
 /config.yaml
 /site/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/

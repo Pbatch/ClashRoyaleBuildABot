@@ -16,7 +16,7 @@ from functools import cache
 
 import numpy as np
 
-from clashroyalebuildabot.detectors.openvino_model import OpenVINOModel
+from clashroyalebuildabot.detectors import openvino_model
 
 # The model's classes: blank, then these characters.
 CHARS = "0123456789"
@@ -56,7 +56,7 @@ class DigitModel:
         chars: str = CHARS,
         min_confidence: float = MIN_CONFIDENCE,
     ) -> None:
-        self.model = OpenVINOModel(path)
+        self.model = openvino_model.load(path)
         self.chars = chars
         self.min_confidence = min_confidence
 

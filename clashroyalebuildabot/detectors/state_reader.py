@@ -97,8 +97,18 @@ class StateReader:
             # What this frame shows of their deck names their units from
             # the next frame on.
             self.opponent_deck.update(self.unit_tracker.tracks)
-            elixir = self.elixir_reader.run(image)
-            timer = self.timer_reader.run(image)
+            cached_elixir = getattr(self.screen_detector, "last_elixir", None)
+            elixir = (
+                cached_elixir
+                if cached_elixir is not None
+                else self.elixir_reader.run(image)
+            )
+            cached_timer = getattr(self.screen_detector, "last_timer", None)
+            timer = (
+                self.timer_reader.record(cached_timer)
+                if cached_timer is not None
+                else self.timer_reader.run(image)
+            )
         except Exception:
             logger.exception("Detection failed, skipping this screenshot.")
             return None

@@ -49,6 +49,7 @@ public final class JpegServer {
     private final ByteArrayOutputStream jpeg = new ByteArrayOutputStream(64 * 1024);
     private ByteBuffer packed;
     private long lastCapture = -1;
+    private static boolean displayOnWarned;
 
     private JpegServer(int width, int height, int quality) {
         this.width = width;
@@ -131,6 +132,7 @@ public final class JpegServer {
             Image[] holder,
             int displayWidth,
             int displayHeight) throws IOException {
+        lastCapture = -1;
         DataInputStream in = new DataInputStream(client.getInputStream());
         DataOutputStream out = new DataOutputStream(
                 new BufferedOutputStream(client.getOutputStream(), 64 * 1024));
@@ -255,6 +257,10 @@ public final class JpegServer {
             Object info = displayInfo();
             return intField(info, "state") != Display.STATE_OFF;
         } catch (Exception e) {
+            if (!displayOnWarned) {
+                displayOnWarned = true;
+                System.err.println("displayOn check failed: " + e);
+            }
             return true;
         }
     }

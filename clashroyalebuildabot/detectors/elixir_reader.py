@@ -58,11 +58,13 @@ def bar_shows(image: np.ndarray) -> bool:
 def elixir_from_bar(image: np.ndarray) -> int:
     """Elixir from how far the pink fill reaches."""
     pink = _pink_columns(crop(image, ELIXIR_BOX))
-    if not pink[FILL_PROBE]:
+    start_window = pink[FILL_PROBE : FILL_PROBE + MAX_GAP + 1]
+    if not start_window.any():
         return 0
-    # Walk right from the probe, bridging breaks of up to MAX_GAP columns.
-    end = FILL_PROBE
-    for x in range(FILL_PROBE + 1, len(pink)):
+    # Walk right from the first pink column in the probe window, bridging
+    # breaks of up to MAX_GAP columns.
+    end = FILL_PROBE + int(np.argmax(start_window))
+    for x in range(end + 1, len(pink)):
         if x - end > MAX_GAP:
             break
         if pink[x]:

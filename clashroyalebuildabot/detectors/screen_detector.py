@@ -19,6 +19,8 @@ with its own thumbnail, in constants/screen_hashes.py. All of it costs next
 to nothing, so every frame is classified as it arrives.
 """
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 
 from clashroyalebuildabot.constants.screen_hashes import BUTTON_HASHES
@@ -38,6 +40,9 @@ from clashroyalebuildabot.detectors import (
 from clashroyalebuildabot.game import ScreenName
 from clashroyalebuildabot.utils.image import Box, crop
 from clashroyalebuildabot.utils.thumbnail import from_hex, thumbnail
+
+if TYPE_CHECKING:
+    from clashroyalebuildabot.game.timer import Timer
 
 THUMBNAIL_SIZE = (16, 6)
 # How sure of the time the timer model must be to call it a battle. On
@@ -70,20 +75,32 @@ class ScreenDetector:
             timer_reader.MODEL_PATH, timer_reader.CHARS
         )
         self.elixir = digit_model.load(elixir_reader.MODEL_PATH)
+        # Cached from the latest in_battle() check so StateReader doesn't
+        # run the same two CNNs a second time on the same frame.
+        self.last_timer: Timer | None = None
+        self.last_elixir: int | None = None
 
     def in_battle(self, image: np.ndarray) -> bool:
         """The timer shows a time, read for sure, and the elixir bar is
         there."""
+        self.last_timer = None
+        self.last_elixir = None
         ((text, confidence),) = self.timer.read_scored(
             [crop(image, TIMER_BOX)]
         )
-        if (
-            timer_reader.parse(text) is None
-            or confidence < BATTLE_TIMER_CONFIDENCE
-        ):
+        timer = timer_reader.parse(text)
+        if timer is None or confidence < BATTLE_TIMER_CONFIDENCE:
             return False
         (number,) = self.elixir.read([crop(image, ELIXIR_NUMBER_BOX)])
-        return number is not None or elixir_reader.bar_shows(image)
+        if number is not None and number <= elixir_reader.MAX_ELIXIR:
+            self.last_timer = timer
+            self.last_elixir = number
+            return True
+        if elixir_reader.bar_shows(image):
+            self.last_timer = timer
+            self.last_elixir = elixir_reader.elixir_from_bar(image)
+            return True
+        return False
 
     def _shows(self, image: np.ndarray, button: str, box: Box) -> bool:
         diff = _differs(screen_thumbnail(image, box), self.references[button])

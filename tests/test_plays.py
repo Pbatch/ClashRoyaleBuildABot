@@ -122,3 +122,24 @@ def test_rejecting_the_waiting_request() -> None:
     with pytest.raises(PlayRejected) as error:
         future.result(timeout=1)
     assert error.value.reason == Reason.NOT_IN_BATTLE
+
+
+def test_close_rejects_waiting_and_refuses_future_submissions() -> None:
+    requests = PlayRequests()
+    future = requests.submit(PlayRequest(Play(0, 9, 5)))
+    requests.close(Reason.NOT_RUNNING, "stopped")
+    with pytest.raises(PlayRejected) as error:
+        future.result(timeout=1)
+    assert error.value.reason == Reason.NOT_RUNNING
+
+    with pytest.raises(PlayRejected) as later:
+        requests.submit(PlayRequest(Play(1, 9, 5)))
+    assert later.value.reason == Reason.NOT_RUNNING
+
+
+def test_mirror_is_not_affordable_at_one_elixir() -> None:
+    state = make_state(cards=[Cards.KNIGHT, Cards.MIRROR], ready=[0], elixir=1)
+    assert affordable_hand(state) == []
+    with pytest.raises(PlayRejected) as error:
+        check(state, Play(0, 9, 5))
+    assert error.value.reason == Reason.NOT_ENOUGH_ELIXIR

@@ -134,18 +134,22 @@ class JpegScreen:
         self.process: subprocess.Popen | None = None
         self.port: int | None = None
         self.client: JpegScreenClient | None = None
+        self._close_lock = threading.Lock()
+        self._closed = False
         try:
             self._start()
         except BaseException:
             self.close()
             raise
 
-    def _adb(self, *args: str) -> subprocess.CompletedProcess:
+    def _adb(
+        self, *args: str, timeout: float = 30
+    ) -> subprocess.CompletedProcess:
         return subprocess.run(
             [ADB_PATH, "-s", self.device_serial, *args],
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=timeout,
             check=False,
         )
 
@@ -230,19 +234,34 @@ class JpegScreen:
         assert self.client is not None
         return self.client.frame()
 
+    def _adb_best_effort(self, *args: str, timeout: float = 5) -> None:
+        try:
+            self._adb(*args, timeout=timeout)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            logger.debug(f"Screen server cleanup adb {args} failed: {e}")
+
     def close(self) -> None:
         """Disconnect and stop the server. Safe to call twice, and from
         another thread while frame() waits."""
-        if self.client is not None:
-            self.client.close()
-        if self.process is not None and self.process.poll() is None:
-            self.process.terminate()
+        with self._close_lock:
+            if self._closed:
+                return
+            self._closed = True
+            client, self.client = self.client, None
+            process, self.process = self.process, None
+            port, self.port = self.port, None
+
+        if client is not None:
+            client.close()
+        if process is not None and process.poll() is None:
+            process.terminate()
             try:
-                self.process.wait(timeout=5)
+                process.wait(timeout=5)
             except subprocess.TimeoutExpired:
-                self.process.kill()
-        if self.port is not None:
-            self._adb("forward", "--remove", f"tcp:{self.port}")
-            self.port = None
+                process.kill()
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    process.wait(timeout=5)
+        if port is not None:
+            self._adb_best_effort("forward", "--remove", f"tcp:{port}")
         # Terminating adb doesn't always stop the server on the device.
-        self._adb("shell", "pkill -f JpegServer")
+        self._adb_best_effort("shell", "pkill -f JpegServer")

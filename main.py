@@ -12,7 +12,7 @@ try:
     from clashroyalebuildabot.actions.generic.action import Action
     from clashroyalebuildabot.bot.policy import Policy
     from clashroyalebuildabot.cli import main
-except Exception as e:
+except ImportError as e:
     raise WikifiedError("001", "Missing imports.") from e
 
 

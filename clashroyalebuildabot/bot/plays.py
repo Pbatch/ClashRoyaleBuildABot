@@ -15,7 +15,7 @@ from clashroyalebuildabot.constants.device_screen import (
     RIGHT_PRINCESS_TILES,
     TOWER_TILES,
 )
-from clashroyalebuildabot.game.cards import Card
+from clashroyalebuildabot.game.cards import Card, Cards
 from clashroyalebuildabot.game.screens import ScreenName
 from clashroyalebuildabot.game.state import State
 
@@ -58,6 +58,7 @@ class Reason(StrEnum):
     NOT_READY = "not_ready"
     NOT_ENOUGH_ELIXIR = "not_enough_elixir"
     BAD_TILE = "bad_tile"
+    NO_AFFORDABLE_CARD = "no_affordable_card"
 
 
 class PlayRejected(Exception):
@@ -96,13 +97,21 @@ def hand_card(state: State, hand_index: int) -> Card | None:
     return None
 
 
+def _min_cost(card: Card) -> int:
+    # Mirror's stored cost is its +1 surcharge; the cheapest card it can copy
+    # costs 1 elixir, so Mirror always costs at least 2.
+    if card == Cards.MIRROR:
+        return card.cost + 1
+    return card.cost
+
+
 def affordable_hand(state: State) -> list[tuple[int, Card]]:
     """The hand positions that can be played now, ready and affordable,
     each with its card."""
     playable = []
     for i in state.ready:
         card = hand_card(state, i)
-        if card is not None and state.elixir >= card.cost:
+        if card is not None and state.elixir >= _min_cost(card):
             playable.append((i, card))
     return playable
 
@@ -124,10 +133,11 @@ def check(state: State, play: Play) -> Card:
         raise PlayRejected(
             Reason.NOT_READY, f"{card.name} isn't ready to play."
         )
-    if state.elixir < card.cost:
+    cost = _min_cost(card)
+    if state.elixir < cost:
         raise PlayRejected(
             Reason.NOT_ENOUGH_ELIXIR,
-            f"{card.name} costs {card.cost}, elixir is {state.elixir}.",
+            f"{card.name} costs {cost}, elixir is {state.elixir}.",
         )
     if [play.tile_x, play.tile_y] not in tiles_for(card, state):
         raise PlayRejected(
@@ -171,9 +181,13 @@ class PlayRequests:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._waiting: PlayRequest | None = None
+        self._closed: tuple[Reason, str] | None = None
 
     def submit(self, request: PlayRequest) -> Future[PlayResult]:
         with self._lock:
+            if self._closed is not None:
+                reason, message = self._closed
+                raise PlayRejected(reason, message)
             waiting = self._waiting
             if waiting is not None and not waiting.future.done():
                 raise PlayRejected(
@@ -197,4 +211,15 @@ class PlayRequests:
     def reject_waiting(self, reason: Reason, message: str) -> None:
         request = self.take()
         if request is not None:
+            request.reject(reason, message)
+
+    def close(self, reason: Reason, message: str) -> None:
+        """Reject any waiting request and refuse all future ones."""
+        with self._lock:
+            self._closed = (reason, message)
+            request, self._waiting = self._waiting, None
+        if (
+            request is not None
+            and request.future.set_running_or_notify_cancel()
+        ):
             request.reject(reason, message)

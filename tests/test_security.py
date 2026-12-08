@@ -19,6 +19,7 @@ EVIL = "https://evil.example"
     "host",
     [
         "127.0.0.1:8000",
+        "127.0.0.2:8000",
         "localhost:8000",
         "localhost",
         "[::1]:8000",

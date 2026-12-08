@@ -286,3 +286,17 @@ def test_filter_recovers_from_a_misread_it_took() -> None:
     assert out[3] == 1159
     assert out[-2] == 1159
     assert out[-1] == 1459
+
+
+def test_filter_reset_prevents_stray_frame_after_occlusion() -> None:
+    hp_filter = HPFilter()
+    hp = hp_filter.update(UNKNOWN_HP, 2000, 0.0, 4032.0)
+    hp = hp_filter.update(hp, 2000, 0.1, 4032.0)
+    assert hp == 2000
+    # A single stray big-drop reading before an occlusion...
+    hp = hp_filter.update(hp, 200, 0.2, 4032.0)
+    assert hp == 2000
+    hp_filter.reset()
+    # ...must not let a single stray reading after the occlusion commit.
+    hp = hp_filter.update(hp, 200, 0.2 + CONFIRM_SECONDS + 1.0, 4032.0)
+    assert hp == 2000
