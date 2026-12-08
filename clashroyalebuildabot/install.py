@@ -196,7 +196,14 @@ def install_adb() -> None:
         download(ADB_URL, zip_path, ADB_SHA256)
         extract_zip(zip_path, tmp)
         # The old version, or what's left of an interrupted install.
-        shutil.rmtree(ADB_DIR, ignore_errors=True)
+        if os.path.exists(ADB_DIR):
+            try:
+                shutil.rmtree(ADB_DIR)
+            except OSError as e:
+                raise RuntimeError(
+                    f"Couldn't remove existing ADB folder {ADB_DIR}: {e}. "
+                    "Close any running adb processes and retry."
+                ) from e
         # The zip holds a platform-tools folder.
         os.replace(os.path.join(tmp, "platform-tools"), ADB_DIR)
     logger.info(f"Installed ADB {ADB_VERSION} in {ADB_DIR}")
@@ -247,6 +254,7 @@ def install_models(base_url: str | None = None) -> None:
                 os.unlink(tmp_path)
             raise
         updated += 1
+    pruned = _prune_stale_models()
     if updated:
         logger.info(
             f"Installed {updated} model file(s) from {MODELS_REPO} "
@@ -256,6 +264,26 @@ def install_models(base_url: str | None = None) -> None:
         logger.info(
             f"Models ({MODELS_REPO}@{MODELS_REVISION}) are already up to date"
         )
+    if pruned:
+        logger.info(f"Removed {pruned} obsolete model file(s) in {MODELS_DIR}")
+
+
+_MODEL_EXTENSIONS = (".onnx", ".xml", ".bin", ".npz")
+
+
+def _prune_stale_models() -> int:
+    """Remove obsolete model weight files in ``MODELS_DIR`` that are no
+    longer in ``MODEL_FILES`` (e.g. legacy ``.onnx`` weights)."""
+    removed = 0
+    for entry in os.listdir(MODELS_DIR):
+        if entry in MODEL_FILES or not entry.endswith(_MODEL_EXTENSIONS):
+            continue
+        path = os.path.join(MODELS_DIR, entry)
+        if os.path.isfile(path):
+            with contextlib.suppress(OSError):
+                os.unlink(path)
+                removed += 1
+    return removed
 
 
 def ensure_models() -> None:

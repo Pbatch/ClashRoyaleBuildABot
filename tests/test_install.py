@@ -294,3 +294,20 @@ def test_ensure_models_raises_when_missing_and_offline(
     monkeypatch.setattr(install, "install_models", fail)
     with pytest.raises(RuntimeError, match="no internet"):
         install.ensure_models()
+
+
+def test_install_models_prunes_obsolete_weights_only(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    payloads = {"a.xml": b"xml", "a.bin": b"bin"}
+    models_dir, _ = _patch_models(monkeypatch, tmp_path, payloads)
+    models_dir.mkdir()
+    (models_dir / "legacy.onnx").write_bytes(b"old-onnx")
+    (models_dir / "notes.txt").write_text("keep me", encoding="utf-8")
+
+    install.install_models("https://example.test/models")
+
+    assert not (models_dir / "legacy.onnx").exists()
+    assert (models_dir / "notes.txt").read_text(encoding="utf-8") == "keep me"
+    assert (models_dir / "a.xml").read_bytes() == b"xml"
+    assert (models_dir / "a.bin").read_bytes() == b"bin"

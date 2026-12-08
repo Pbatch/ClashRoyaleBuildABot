@@ -2,10 +2,16 @@ import pytest
 
 from clashroyalebuildabot.actions import (
     BUNDLED_ACTIONS,
+    ArchersAction,
+    BabyDragonAction,
+    BatsAction,
     FireballAction,
     GiantAction,
+    GoblinBarrelAction,
     KnightAction,
     MinipekkaAction,
+    MusketeerAction,
+    WitchAction,
     action_for,
     actions_for_deck,
 )
@@ -16,6 +22,7 @@ from clashroyalebuildabot.actions.generic.bridge_action import (
 )
 from clashroyalebuildabot.actions.generic.defense_action import DefenseAction
 from clashroyalebuildabot.actions.generic.spell_action import SpellAction
+from clashroyalebuildabot.bot.policy import ScoringPolicy
 from clashroyalebuildabot.constants.device_screen import ALLY_TILES
 from clashroyalebuildabot.game.cards import Cards
 from tests.conftest import StateFactory, UnitFactory
@@ -122,6 +129,15 @@ class TestActionFactory:
         assert poison.CARD == Cards.POISON
         assert poison.RADIUS == 3.5
 
+        for card in (
+            Cards.HEAL_SPIRIT,
+            Cards.SPIRIT_EMPRESS,
+            Cards.MIRROR,
+            Cards.CLONE,
+            Cards.RAGE,
+        ):
+            assert issubclass(action_for(card), BridgeAction)
+
     def test_every_card_in_game_data_resolves_an_action(self) -> None:
         for card in Cards.all():
             cls = action_for(card)
@@ -131,3 +147,77 @@ class TestActionFactory:
         deck = ["knight", "hog_rider", "tesla", "poison"]
         actions = actions_for_deck(deck)
         assert [a.CARD.name for a in actions] == deck
+
+
+class TestOrderIndependentScoring:
+    @pytest.mark.parametrize("cls", [BabyDragonAction, MusketeerAction])
+    def test_ranged_avoids_too_close_enemy_regardless_of_order(
+        self,
+        cls: type[BabyDragonAction | MusketeerAction],
+        state_factory: StateFactory,
+        unit_factory: UnitFactory,
+    ) -> None:
+        # One enemy at ideal range (hypot(2, 5) ~= 5.39) and one too close.
+        ideal = unit_factory(11, 14)
+        too_close = unit_factory(9, 11)
+        assert cls(0, 9, 9).calculate_score(
+            state_factory(enemies=[ideal])
+        ) == [1]
+        state_a = state_factory(enemies=[ideal, too_close])
+        state_b = state_factory(enemies=[too_close, ideal])
+        assert cls(0, 9, 9).calculate_score(state_a) == [0]
+        assert cls(0, 9, 9).calculate_score(state_b) == [0]
+
+    def test_overhead_keeps_best_score_regardless_of_order(
+        self,
+        state_factory: StateFactory,
+        unit_factory: UnitFactory,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        closer = unit_factory(9, 9)
+        farther = unit_factory(9, 10)
+        action = BatsAction(0, 9, 9)
+        monkeypatch.setattr(action, "tile_y", 9.2)
+        score_a = action.calculate_score(
+            state_factory(enemies=[closer, farther])
+        )
+        score_b = action.calculate_score(
+            state_factory(enemies=[farther, closer])
+        )
+        assert score_a == score_b
+        assert score_a[0] == 1
+        assert score_a[1] == pytest.approx(-0.2)
+
+    def test_archers_keeps_best_score_regardless_of_order(
+        self, state_factory: StateFactory, unit_factory: UnitFactory
+    ) -> None:
+        close = unit_factory(5, 11)
+        farther = unit_factory(5, 14)
+        score_a = ArchersAction(0, 7, 10).calculate_score(
+            state_factory(enemies=[close, farther])
+        )
+        score_b = ArchersAction(0, 7, 10).calculate_score(
+            state_factory(enemies=[farther, close])
+        )
+        assert score_a == score_b == [1, -1]
+
+
+def test_scoring_policy_limits_fixed_tile_actions(
+    state_factory: StateFactory,
+) -> None:
+    policy = ScoringPolicy(
+        [KnightAction, MinipekkaAction, WitchAction, GoblinBarrelAction]
+    )
+    state = state_factory(
+        elixir=10,
+        cards=[
+            Cards.ARCHERS,
+            Cards.KNIGHT,
+            Cards.MINIPEKKA,
+            Cards.WITCH,
+            Cards.GOBLIN_BARREL,
+        ],
+        ready=[0, 1, 2, 3],
+    )
+    # 2 (Defense) + 2 (Bridge) + 2 (King) + 6 (GoblinBarrel) = 12 candidates.
+    assert len(policy.get_actions(state)) == 12

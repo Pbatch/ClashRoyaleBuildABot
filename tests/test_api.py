@@ -260,7 +260,7 @@ def test_frames_arent_encoded_without_viewers(
 ) -> None:
     encoded = []
     monkeypatch.setattr(
-        "clashroyalebuildabot.api.app.encode_jpeg", encoded.append
+        "clashroyalebuildabot.api.operations.encode_jpeg", encoded.append
     )
     started(client, controller)
     send_frame(np.zeros((4, 4, 3), np.uint8))
@@ -315,3 +315,74 @@ def test_web_ui_is_served_at_the_root(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
     assert "<title>Build-A-Bot</title>" in response.text
+
+
+def test_app_shutdown_removes_all_controller_listeners(
+    controller: BotController, hub: EventHub
+) -> None:
+    with TestClient(create_app(controller, hub), base_url=LOCAL):
+        assert controller._status_listeners
+        assert controller._config_listeners
+        assert controller._frame_listeners
+        assert controller._observation_listeners
+    assert controller._status_listeners == []
+    assert controller._config_listeners == []
+    assert controller._frame_listeners == []
+    assert controller._observation_listeners == []
+
+
+def test_screenshot_caches_jpeg_encoding_per_frame(
+    client: TestClient,
+    controller: BotController,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import clashroyalebuildabot.api.operations as ops_module
+
+    started(client, controller)
+    encodes = 0
+    real_encode = ops_module.encode_jpeg
+
+    def counting_encode(frame: np.ndarray) -> bytes:
+        nonlocal encodes
+        encodes += 1
+        return real_encode(frame)
+
+    monkeypatch.setattr(ops_module, "encode_jpeg", counting_encode)
+
+    frame_a = np.zeros((16, 16, 3), np.uint8)
+    send_frame(frame_a)
+    assert client.get("/api/screenshot.jpg").status_code == 200
+    assert client.get("/api/screenshot.jpg").status_code == 200
+    assert encodes == 1
+
+    frame_b = np.full((16, 16, 3), 255, np.uint8)
+    send_frame(frame_b)
+    assert client.get("/api/screenshot.jpg").status_code == 200
+    assert encodes == 2
+
+
+def test_meta_reports_running_policy_after_config_change(
+    client: TestClient, controller: BotController
+) -> None:
+    started(client, controller)
+    assert client.get("/api/meta").json()["policy"] == "builtin"
+    assert (
+        client.patch(
+            "/api/config", json={"bot": {"policy": "external"}}
+        ).status_code
+        == 200
+    )
+    # Still builtin while the current bot runs; external after stopping.
+    assert client.get("/api/meta").json()["policy"] == "builtin"
+    client.post("/api/stop")
+    wait_until(lambda: not controller.is_running)
+    assert client.get("/api/meta").json()["policy"] == "external"
+
+
+def test_returns_jpeg_handles_stringified_annotations() -> None:
+    from clashroyalebuildabot.api.operations import Jpeg, returns_jpeg
+
+    def stringified() -> "Jpeg":
+        return Jpeg(b"")
+
+    assert returns_jpeg(stringified) is True

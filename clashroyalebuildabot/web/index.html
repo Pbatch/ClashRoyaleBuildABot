@@ -14,10 +14,10 @@
 <body>
 
 <header>
-  <img src="/logo.png" alt="" onerror="this.remove()">
+  <img src="/logo.png" id="logo" alt="">
   <div>
     <h1>Clash Royale Build-A-Bot</h1>
-    <div class="sub"><a href="https://github.com/Pbatch/ClashRoyaleBuildABot" target="_blank" rel="noopener">GitHub</a> · <a href="/docs" target="_blank">API docs</a></div>
+    <div class="sub"><a href="https://github.com/Pbatch/ClashRoyaleBuildABot" target="_blank" rel="noopener">GitHub</a> · <a href="/docs" target="_blank" rel="noopener">API docs</a></div>
   </div>
   <div class="spacer"></div>
   <span class="pill" id="status" data-status="offline"><span class="dot"></span><span id="status-text">Connecting…</span></span>
@@ -52,7 +52,7 @@
   <section class="card" id="settings-card">
     <h2>Settings</h2>
     <div class="body">
-      <form class="settings" id="settings" onsubmit="return false">
+      <form class="settings" id="settings">
         <fieldset>
           <legend>Bot</legend>
           <label class="field"><span>Device serial (from <code>adb devices</code>)</span>

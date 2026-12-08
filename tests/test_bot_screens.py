@@ -1,6 +1,7 @@
 import pytest
 
-from clashroyalebuildabot.bot.bot import Bot
+import clashroyalebuildabot.bot.bot as bot_module
+from clashroyalebuildabot.bot.bot import END_OF_GAME_RETRY_DELAY, Bot
 from clashroyalebuildabot.game import ScreenName, Screens
 from clashroyalebuildabot.game.state import State
 from tests.conftest import make_state
@@ -101,3 +102,21 @@ def test_taps_ok_once_even_if_the_screen_flickers(
     ):
         show(bot, monkeypatch, screen)
     assert record.taps == [Screens.get(ScreenName.END_OF_GAME).click_xy]
+
+
+def test_end_of_game_waits_then_retries_if_stuck(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = 100.0
+    monkeypatch.setattr(bot_module.time, "monotonic", lambda: now)
+    bot, record = make_bot(monkeypatch)
+
+    show(bot, monkeypatch, ScreenName.END_OF_GAME)
+    now += 1.0
+    show(bot, monkeypatch, ScreenName.END_OF_GAME)
+    assert len(record.taps) == 1
+    assert record.waits[-1] == "Waiting on the end_of_game screen"
+
+    now += END_OF_GAME_RETRY_DELAY
+    show(bot, monkeypatch, ScreenName.END_OF_GAME)
+    assert len(record.taps) == 2

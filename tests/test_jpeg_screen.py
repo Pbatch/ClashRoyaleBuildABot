@@ -3,8 +3,10 @@ using it is in test_emulator_lifecycle.py."""
 
 import socket
 import struct
+import subprocess
 import threading
 from collections.abc import Callable, Iterable, Iterator
+from typing import Never
 
 import cv2
 import numpy as np
@@ -13,6 +15,7 @@ import pytest
 from clashroyalebuildabot.jpeg_screen import (
     DISPLAY_OFF,
     NO_NEW_IMAGE,
+    JpegScreen,
     JpegScreenClient,
     ScreenServerError,
 )
@@ -153,3 +156,52 @@ def test_a_closed_server_raises(serve: Serve) -> None:
     client = JpegScreenClient(serve([]))
     with pytest.raises(EOFError):
         client.frame()
+
+
+def test_jpeg_screen_close_reaps_process_and_ignores_adb_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class StubProcess:
+        def __init__(self) -> None:
+            self.terminated = False
+            self.killed = False
+            self.wait_calls = 0
+
+        def poll(self) -> None:
+            return None
+
+        def terminate(self) -> None:
+            self.terminated = True
+
+        def kill(self) -> None:
+            self.killed = True
+
+        def wait(self, timeout: float | None = None) -> int:
+            self.wait_calls += 1
+            if self.wait_calls == 1:
+                raise subprocess.TimeoutExpired("adb", timeout or 0)
+            return -9
+
+    screen = JpegScreen.__new__(JpegScreen)
+    screen.device_serial = "test-device"
+    screen.client = None
+    process = StubProcess()
+    monkeypatch.setattr(screen, "process", process, raising=False)
+    screen.port = 12345
+    screen._close_lock = threading.Lock()
+    screen._closed = False
+    adb_calls: list[tuple[str, ...]] = []
+
+    def failing_adb(*args: str, timeout: float = 30) -> Never:
+        adb_calls.append(args)
+        raise subprocess.TimeoutExpired("adb", timeout)
+
+    monkeypatch.setattr(screen, "_adb", failing_adb)
+
+    screen.close()
+    screen.close()  # idempotent
+
+    assert process.terminated
+    assert process.killed
+    assert process.wait_calls == 2
+    assert len(adb_calls) == 2

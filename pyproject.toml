@@ -13,7 +13,7 @@ readme = "README.md"
 license-files = ["LICENSE.md"]
 requires-python = "==3.12.*"
 # Linux and Windows on x86-64: the platforms Google ships ADB for that the
-# dependencies all have wheels for. Only Linux is tested.
+# dependencies all have wheels for. Both are tested in CI.
 classifiers = [
     "Operating System :: POSIX :: Linux",
     "Operating System :: Microsoft :: Windows",

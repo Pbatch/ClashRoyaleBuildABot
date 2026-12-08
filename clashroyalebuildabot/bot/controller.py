@@ -6,6 +6,7 @@ import threading
 from collections.abc import Callable, Sequence
 from concurrent.futures import TimeoutError as FutureTimeout
 from enum import StrEnum
+from typing import Literal
 
 import numpy as np
 from loguru import logger
@@ -77,7 +78,9 @@ class BotController:
         """The actions the next bot will play with."""
         if self._actions is not None:
             return self._actions
-        return actions_for_deck(self.config.bot.deck)
+        with self._config_lock:
+            deck = list(self.config.bot.deck)
+        return actions_for_deck(deck)
 
     def add_frame_listener(
         self, listener: Callable[[np.ndarray], None]
@@ -119,6 +122,27 @@ class BotController:
         with self._lock:
             bot = self._bot
         return bot is not None and bot.is_external
+
+    @property
+    def active_actions(self) -> Sequence[type[Action]]:
+        """The running bot's actions, or the next bot's if stopped."""
+        with self._lock:
+            bot = self._bot
+        if bot is not None:
+            actions = getattr(bot, "actions", None)
+            if actions is not None:
+                return actions
+        return self.actions
+
+    @property
+    def active_policy(self) -> Literal["builtin", "external"]:
+        """The running bot's policy, or the configured one if stopped."""
+        with self._lock:
+            bot = self._bot
+        if bot is not None:
+            return "external" if bot.is_external else "builtin"
+        with self._config_lock:
+            return self.config.bot.policy
 
     def submit_play(
         self,
@@ -299,20 +323,29 @@ class BotController:
             with self._listeners_lock:
                 listeners = list(self._status_listeners)
             for listener in listeners:
-                listener(status)
+                try:
+                    listener(status)
+                except Exception:
+                    logger.exception("Status listener failed")
 
     def _emit_frame(self, frame: np.ndarray) -> None:
         with self._listeners_lock:
             listeners = list(self._frame_listeners)
         for listener in listeners:
-            listener(frame)
+            try:
+                listener(frame)
+            except Exception:
+                logger.exception("Frame listener failed")
 
     def _emit_observation(self, observation: Observation) -> None:
         self._observation = observation
         with self._listeners_lock:
             listeners = list(self._observation_listeners)
         for listener in listeners:
-            listener(observation)
+            try:
+                listener(observation)
+            except Exception:
+                logger.exception("Observation listener failed")
 
     def _run(self, config: Config) -> None:
         """Runs on the bot's thread, with the config it started with."""

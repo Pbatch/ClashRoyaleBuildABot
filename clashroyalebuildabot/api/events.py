@@ -3,6 +3,7 @@ event loop."""
 
 import asyncio
 import contextlib
+import threading
 from collections.abc import Generator
 from typing import TYPE_CHECKING, Any
 
@@ -19,34 +20,42 @@ class Channel:
 
     def __init__(self, queue_size: int) -> None:
         self.queue_size = queue_size
+        self._lock = threading.Lock()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._queues: set[asyncio.Queue[Any]] = set()
 
     def attach(self, loop: asyncio.AbstractEventLoop) -> None:
         """Deliver to subscribers on loop, the server's event loop."""
-        self._loop = loop
+        with self._lock:
+            self._loop = loop
 
     def detach(self) -> None:
-        self._loop = None
+        with self._lock:
+            self._loop = None
 
     @property
     def has_subscribers(self) -> bool:
-        return bool(self._queues)
+        with self._lock:
+            return bool(self._queues)
 
     @contextlib.contextmanager
     def subscribe(self) -> Generator[asyncio.Queue[Any]]:
         """A queue receiving every item published while the block runs.
         Must be entered on the attached loop."""
         queue: asyncio.Queue[Any] = asyncio.Queue(maxsize=self.queue_size)
-        self._queues.add(queue)
+        with self._lock:
+            self._queues.add(queue)
         try:
             yield queue
         finally:
-            self._queues.discard(queue)
+            with self._lock:
+                self._queues.discard(queue)
 
     def publish(self, item: object) -> None:
-        loop = self._loop
-        if loop is None or not self._queues:
+        with self._lock:
+            loop = self._loop
+            has_subscribers = bool(self._queues)
+        if loop is None or not has_subscribers:
             return
         # The loop closes on shutdown, possibly while the bot still runs.
         with contextlib.suppress(RuntimeError):
@@ -54,7 +63,9 @@ class Channel:
 
     def _deliver(self, item: object) -> None:
         """Runs on the loop, so the queues aren't touched across threads."""
-        for queue in list(self._queues):
+        with self._lock:
+            queues = list(self._queues)
+        for queue in queues:
             if queue.full():
                 queue.get_nowait()
             queue.put_nowait(item)

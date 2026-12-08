@@ -21,8 +21,6 @@ from urllib.parse import urlsplit
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-LOOPBACK_NAMES = frozenset({"localhost", "127.0.0.1", "::1"})
-
 
 def is_loopback(host: str) -> bool:
     """Whether host, an address to listen on, only accepts connections
@@ -46,10 +44,10 @@ def refusal(headers: dict[str, str], check_host: bool) -> str | None:
     """Why a request with these headers (lower-case names) is refused, or
     None if it isn't."""
     host = headers.get("host", "").lower()
-    if check_host and _hostname(host) not in LOOPBACK_NAMES:
+    if check_host and not is_loopback(_hostname(host)):
         return (
             f"Host {host!r} isn't this machine. The API only answers "
-            "requests to 127.0.0.1 or localhost."
+            "requests to a loopback address or localhost."
         )
     origin = headers.get("origin")
     if origin is not None and urlsplit(origin.lower()).netloc != host:

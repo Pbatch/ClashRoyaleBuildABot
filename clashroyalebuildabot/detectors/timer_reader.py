@@ -52,6 +52,11 @@ class TimerReader:
             self._timer = timer
         return self._timer
 
+    def record(self, timer: Timer) -> Timer:
+        """Store a timer already read from this frame."""
+        self._timer = timer
+        return self._timer
+
     def latest(self) -> Timer:
         """The latest reading, without reading a frame."""
         return self._timer

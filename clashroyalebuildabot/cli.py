@@ -30,7 +30,7 @@ try:
         install_all,
     )
     from clashroyalebuildabot.utils.logger import follow_log_level
-except Exception as e:
+except ImportError as e:
     raise WikifiedError("001", "Missing imports.") from e
 
 

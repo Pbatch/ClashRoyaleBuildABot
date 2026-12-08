@@ -14,6 +14,7 @@ from clashroyalebuildabot.bot.bot import Observation
 from clashroyalebuildabot.bot.plays import (
     HAND_SIZE,
     PlayResult,
+    Reason,
     affordable_hand,
     hand_card,
     tiles_for,
@@ -239,7 +240,7 @@ class ActionsOut(BaseModel):
     # Why nothing can be played right now, or null if a card in ``cards``
     # can be: one of not_running, builtin_policy, paused, not_in_battle,
     # play_pending, no_affordable_card.
-    blocked_by: str | None
+    blocked_by: Reason | None
     # The playable cards, as in the state's hand, with where each can go.
     # Empty when blocked_by is anything but play_pending.
     cards: list[LegalCardOut]
@@ -294,7 +295,7 @@ class RejectionOut(BaseModel):
     # Stable, for matching on: not_running, paused, builtin_policy,
     # not_in_battle, play_pending, busy, stale, timeout, bad_hand_index,
     # not_ready, not_enough_elixir, bad_tile.
-    reason: str
+    reason: Reason
     message: str
 
 

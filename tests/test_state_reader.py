@@ -64,6 +64,11 @@ class FakeTimerReader(FakePart):
     def __init__(self, *args: object, **kwargs: object) -> None:
         super().__init__(result=READ_TIMER)
         self.resets = 0
+        self.recorded: list[Timer] = []
+
+    def record(self, timer: Timer) -> Timer:
+        self.recorded.append(timer)
+        return timer
 
     def latest(self) -> Timer:
         return Timer()
@@ -256,3 +261,23 @@ def test_rejects_wrong_deck_size(monkeypatch: pytest.MonkeyPatch) -> None:
         state_reader_module.WikifiedError, match="must have 8 cards, but 7"
     ):
         state_reader_module.StateReader(DECK[:7])
+
+
+def test_reuses_cached_timer_and_elixir_from_screen_detector(
+    reader: FakedReader, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    in_battle(reader)
+    cached_timer = Timer(time_left=95, overtime=True)
+    monkeypatch.setattr(
+        reader.screen_detector, "last_timer", cached_timer, raising=False
+    )
+    monkeypatch.setattr(
+        reader.screen_detector, "last_elixir", 4, raising=False
+    )
+
+    state = read(reader)
+    assert state.timer == cached_timer
+    assert state.elixir == 4
+    assert reader.timer_reader.calls == 0
+    assert reader.timer_reader.recorded == [cached_timer]
+    assert reader.elixir_reader.calls == 0

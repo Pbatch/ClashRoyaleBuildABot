@@ -150,6 +150,8 @@ class Track:
         favoured: Collection[Unit] = (),
         others: float = 1.0,
         recent: bool = True,
+        *,
+        weight: np.ndarray | None = None,
     ) -> Unit:
         """The unit it most likely is, from the model's scores for side
         (best_side if None) over every frame it was detected: newer frames
@@ -163,12 +165,12 @@ class Track:
         if side is None:
             side = self.best_side()
         rated = summed[side]
-        if favoured:
+        if weight is None and favoured:
             weight = np.array(
                 [1.0 if u in favoured else others for u in self.units]
             )
-            if (weight * rated).any():
-                rated = rated * weight
+        if weight is not None and (weight * rated).any():
+            rated = rated * weight
         return self.units[int(np.argmax(rated))]
 
     def detection(self, unit: Unit) -> UnitDetection:
@@ -212,6 +214,7 @@ class Tracker:
 
     def reset(self) -> None:
         self.tracks = []
+        self._next_id = 0
         self._last = None
 
     def step(
@@ -454,17 +457,28 @@ class UnitTracker:
         )
         self._apply_plays(created, now)
         favoured, others = opponent.favour()
+        weights: dict[tuple[int, int], np.ndarray | None] = {}
         out_allies: list[UnitDetection] = []
         out_enemies: list[UnitDetection] = []
         for track in self.tracks:
             if not self._reported(track):
                 continue
-            if track.ally:
-                unit = track.best_unit(ALLY, self.ally_units, 0.0)
-                out_allies.append(track.detection(unit))
-            else:
-                unit = track.best_unit(ENEMY, favoured, others)
-                out_enemies.append(track.detection(unit))
+            side = ALLY if track.ally else ENEMY
+            key = (side, id(track.units))
+            if key not in weights:
+                wanted = self.ally_units if track.ally else favoured
+                scale = 0.0 if track.ally else others
+                weights[key] = (
+                    np.array(
+                        [1.0 if u in wanted else scale for u in track.units]
+                    )
+                    if wanted
+                    else None
+                )
+            unit = track.best_unit(side, weight=weights[key])
+            (out_allies if track.ally else out_enemies).append(
+                track.detection(unit)
+            )
         return out_allies, out_enemies
 
     def _reported(self, track: Track) -> bool:

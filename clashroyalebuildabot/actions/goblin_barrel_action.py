@@ -5,6 +5,7 @@ from clashroyalebuildabot.game.state import State
 
 class GoblinBarrelAction(Action):
     CARD = Cards.GOBLIN_BARREL
+    TILES = ((3, 25), (14, 25), (8, 27), (9, 27), (8, 28), (9, 28))
 
     def calculate_score(self, state: State) -> list[float]:
         left_hp = state.towers.left_enemy_princess.hp

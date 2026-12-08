@@ -295,3 +295,25 @@ def test_listeners_can_be_removed(controller: BotController) -> None:
     wait_until(lambda: controller.status == BotStatus.RUNNING)
     controller.close()
     assert seen_status == []
+
+
+def test_failing_listener_does_not_break_other_listeners(
+    controller: BotController,
+) -> None:
+    seen_frames: list[np.ndarray] = []
+    seen_statuses: list[BotStatus] = []
+
+    def broken(_arg: object) -> Never:
+        raise RuntimeError("listener boom")
+
+    controller.add_frame_listener(broken)
+    controller.add_frame_listener(seen_frames.append)
+    controller.add_status_listener(broken)
+    controller.add_status_listener(seen_statuses.append)
+
+    frame = np.zeros((4, 4, 3), np.uint8)
+    controller._emit_frame(frame)
+    controller._emit_status()
+
+    assert seen_frames == [frame]
+    assert seen_statuses == [BotStatus.STOPPED]

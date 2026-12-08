@@ -12,6 +12,7 @@ from clashroyalebuildabot.constants.paths import MODELS_DIR
 from clashroyalebuildabot.constants.screenshot import (
     SCREENSHOT_HEIGHT,
     SCREENSHOT_WIDTH,
+    UNIT_VIEW_BOX,
 )
 from clashroyalebuildabot.detectors import openvino_model
 from clashroyalebuildabot.detectors.opponent_deck import OpponentDeck
@@ -230,11 +231,9 @@ class UnitDetector:
     # channel's higher score is promoted onto it: keeps spurious out-of-deck
     # activations from turning into high-confidence deck detections.
     RENAME_FLOOR = 0.05
-    UNIT_Y_START = 0.05
-    UNIT_Y_END = 0.80
     # Crop (left, top, right, bottom) of the 368x652 screenshot fed to the
     # model: 480x352 (15x11 stride-32 cells).
-    VIEW_BOX = (8, 33, 360, 513)
+    VIEW_BOX = UNIT_VIEW_BOX
     ROWS, COLS = 32, 18
     OFFSETS = "foot_offsets"
 
@@ -278,6 +277,11 @@ class UnitDetector:
                 f"{self.OFFSETS!r} outputs"
             )
         self.units = DETECTOR_UNITS[: channels // 2]
+        self._unit_index = {unit: i for i, unit in enumerate(self.units)}
+        self._blocked_cache: dict[tuple[str, ...], np.ndarray] = {}
+        self._blocked_sub_cache: dict[
+            tuple[tuple[str, ...], int], np.ndarray
+        ] = {}
         # The indices of the units our cards can put on the battlefield,
         # spawned units included (a witch's skeletons).
         deck = {unit.name for card in cards for unit in card.units}
@@ -319,14 +323,6 @@ class UnitDetector:
                 else:
                     foot_groups.append(4 + 2 * i + side)
         self._foot_groups = np.array(foot_groups, dtype=np.int64)
-
-    @classmethod
-    def view_rows(cls) -> tuple[int, int]:
-        """The screenshot rows the full unit view spans."""
-        return (
-            round(cls.UNIT_Y_START * SCREENSHOT_HEIGHT),
-            round(cls.UNIT_Y_END * SCREENSHOT_HEIGHT),
-        )
 
     @classmethod
     def view_box(cls) -> tuple[int, int, int, int]:
@@ -394,7 +390,11 @@ class UnitDetector:
             return probs
         possible, others = opponent.favour()
         known = np.array(
-            [i for i, unit in enumerate(self.units) if unit in possible],
+            [
+                self._unit_index[unit]
+                for unit in possible
+                if unit in self._unit_index
+            ],
             dtype=np.int64,
         )
         if not known.size:
@@ -411,14 +411,18 @@ class UnitDetector:
         river off the bridges (see blocked_by_river). A tower not read yet
         counts as standing; once destroyed, units can walk over its ruins.
         With no towers given, all six stand."""
-        standing = [
+        standing = tuple(
             name
             for name, tower in (towers or Towers()).items()
             if tower.hp != 0
-        ]
-        return np.logical_or.reduce(
-            [self.river_mask, *(self.tower_masks[n] for n in standing)]
         )
+        cached = self._blocked_cache.get(standing)
+        if cached is None:
+            cached = np.logical_or.reduce(
+                [self.river_mask, *(self.tower_masks[n] for n in standing)]
+            )
+            self._blocked_cache[standing] = cached
+        return cached
 
     def clear_blocked(
         self, probs: np.ndarray, towers: Towers | None
@@ -427,9 +431,18 @@ class UnitDetector:
         tile, with the units that can't be where they're seen cleared
         there (see blocked_tiles)."""
         sub = probs.shape[1] // self.ROWS
-        mask = self.blocked_tiles(towers)
-        if sub > 1:
-            mask = mask.repeat(sub, axis=1).repeat(sub, axis=2)
+        standing = tuple(
+            name
+            for name, tower in (towers or Towers()).items()
+            if tower.hp != 0
+        )
+        key = (standing, sub)
+        mask = self._blocked_sub_cache.get(key)
+        if mask is None:
+            mask = self.blocked_tiles(towers)
+            if sub > 1:
+                mask = mask.repeat(sub, axis=1).repeat(sub, axis=2)
+            self._blocked_sub_cache[key] = mask
         return np.where(mask, 0, probs).astype(probs.dtype, copy=False)
 
     def _feet(

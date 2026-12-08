@@ -45,7 +45,6 @@ device, so serve it on localhost unless the network is trusted.
 import asyncio
 import contextlib
 import functools
-import inspect
 import os
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from typing import Any
@@ -61,15 +60,16 @@ from clashroyalebuildabot.api.events import EventHub
 from clashroyalebuildabot.api.mcp import create_mcp
 from clashroyalebuildabot.api.operations import (
     ApiError,
-    Jpeg,
+    LatestFrame,
     Operation,
-    encode_jpeg,
     operations,
+    returns_jpeg,
 )
 from clashroyalebuildabot.api.schemas import StateOut
 from clashroyalebuildabot.api.security import SameOriginOnly, is_loopback
 from clashroyalebuildabot.bot.bot import Observation
-from clashroyalebuildabot.bot.controller import BotController
+from clashroyalebuildabot.bot.controller import BotController, BotStatus
+from clashroyalebuildabot.config import Config
 from clashroyalebuildabot.constants.paths import (
     LOGO_PATH,
     WEB_DIR,
@@ -92,14 +92,17 @@ async def _pump(
             try:
                 while True:
                     await send(await queue.get())
-            except WebSocketDisconnect:
+            except (WebSocketDisconnect, RuntimeError, OSError):
                 group.cancel_scope.cancel()
 
         group.start_soon(forward)
-        while True:
-            message = await websocket.receive()
-            if message["type"] == "websocket.disconnect":
-                break
+        try:
+            while True:
+                message = await websocket.receive()
+                if message["type"] == "websocket.disconnect":
+                    break
+        except (WebSocketDisconnect, RuntimeError, OSError):
+            pass
         group.cancel_scope.cancel()
 
 
@@ -109,7 +112,7 @@ def _add_route(router: APIRouter, operation: Operation) -> None:
     fn = operation.fn
     endpoint: Callable[..., Any] = fn
     extra: dict[str, Any] = {}
-    if inspect.signature(fn).return_annotation is Jpeg:
+    if returns_jpeg(fn):
 
         @functools.wraps(fn)
         def endpoint(*args: Any, **kwargs: Any) -> Response:  # noqa: ANN401
@@ -142,24 +145,21 @@ def create_app(
     """
     hub = hub or EventHub()
 
-    controller.add_status_listener(
-        lambda status: hub.events.publish(
-            {"type": "status", "status": status.value}
-        )
-    )
+    latest_frame = LatestFrame(controller)
 
-    controller.add_config_listener(
-        lambda config: hub.events.publish(
-            {"type": "config", "config": config.model_dump()}
-        )
-    )
+    def publish_status(status: BotStatus) -> None:
+        hub.events.publish({"type": "status", "status": status.value})
 
-    def publish_frame(frame: np.ndarray) -> None:
-        # Encoded on the bot's thread, so only when someone is watching.
+    def publish_config(config: Config) -> None:
+        hub.events.publish({"type": "config", "config": config.model_dump()})
+
+    def publish_frame(_frame: np.ndarray) -> None:
+        # Encoded on the bot's thread, so only when someone is watching,
+        # and shared with /api/screenshot.jpg via LatestFrame.
         if hub.frames.has_subscribers:
-            hub.frames.publish(encode_jpeg(frame))
-
-    controller.add_frame_listener(publish_frame)
+            data = latest_frame.get_jpeg()
+            if data is not None:
+                hub.frames.publish(data)
 
     def publish_state(observation: Observation) -> None:
         # Converted on the bot's thread, so only when someone is watching.
@@ -168,9 +168,12 @@ def create_app(
                 StateOut.of(observation).model_dump(mode="json")
             )
 
+    controller.add_status_listener(publish_status)
+    controller.add_config_listener(publish_config)
+    controller.add_frame_listener(publish_frame)
     controller.add_observation_listener(publish_state)
 
-    ops = operations(controller)
+    ops = operations(controller, latest_frame=latest_frame)
     mcp = create_mcp(ops)
     mcp_app = mcp.http_app(path="/mcp")
 
@@ -181,8 +184,15 @@ def create_app(
             yield
         finally:
             hub.detach()
-            # Waits for the bot to close the emulator, off the event loop.
-            await asyncio.to_thread(controller.close)
+            try:
+                # Waits for the bot to close the emulator, off the event loop.
+                await asyncio.to_thread(controller.close)
+            finally:
+                latest_frame.close()
+                controller.remove_status_listener(publish_status)
+                controller.remove_config_listener(publish_config)
+                controller.remove_frame_listener(publish_frame)
+                controller.remove_observation_listener(publish_state)
 
     app = FastAPI(
         title="Clash Royale Build-A-Bot",

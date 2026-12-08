@@ -65,3 +65,6 @@ KING_TOWER_BOXES = {
 # The battle timer in the top-right corner: "Time left:" (or "Overtime:")
 # above the minutes and seconds.
 TIMER_BOX = (304, 31, 368, 68)
+
+# Arena crop fed to the unit detector: 352x480 (11x15 stride-32 cells).
+UNIT_VIEW_BOX = (8, 33, 360, 513)

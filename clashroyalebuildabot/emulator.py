@@ -50,6 +50,8 @@ class Emulator:
     # the screen is off.
     JPEG_RETRY_DELAY = 0.05
     SCREEN_OFF_RETRY_DELAY = 0.5
+    # Timeout for one-off adb commands, so a dead link can't hang forever.
+    COMMAND_TIMEOUT = 30
 
     def __init__(self, device_serial: str) -> None:
         self.device_serial = device_serial
@@ -156,7 +158,7 @@ class Emulator:
 
             try:
                 devices_output = subprocess.check_output(
-                    [ADB_PATH, "devices"]
+                    [ADB_PATH, "devices"], timeout=self.COMMAND_TIMEOUT
                 ).decode("utf-8")
                 available_devices = [
                     line.split()[0]
@@ -174,7 +176,11 @@ class Emulator:
                     f"Using the first available device: {fallback_device_serial}"
                 )
                 return fallback_device_serial
-            except subprocess.CalledProcessError as adb_error:
+            except (
+                subprocess.CalledProcessError,
+                subprocess.TimeoutExpired,
+                OSError,
+            ) as adb_error:
                 logger.error(f"Failed to execute adb devices: {adb_error!s}")
                 raise WikifiedError(
                     "006", "Could not find a valid device to connect to."
@@ -210,6 +216,7 @@ class Emulator:
                 capture_output=True,
                 check=True,
                 text=True,
+                timeout=self.COMMAND_TIMEOUT,
             )
             end_time = time.time()
             logger.debug(
@@ -220,6 +227,11 @@ class Emulator:
             logger.error(f"stdout: {e.stdout}")
             logger.error(f"stderr: {e.stderr}")
             raise WikifiedError("007", "ADB command failed.") from e
+        except subprocess.TimeoutExpired as e:
+            logger.error(
+                f"ADB command timed out after {self.COMMAND_TIMEOUT}s: {e}"
+            )
+            raise WikifiedError("007", "ADB command timed out.") from e
 
         return result.stdout
 
@@ -258,7 +270,10 @@ class Emulator:
 
         # Unblocks a take_screenshot() waiting on it.
         if self.screen is not None:
-            self.screen.close()
+            try:
+                self.screen.close()
+            except Exception as e:
+                logger.warning(f"Couldn't close the screen server: {e}")
 
         with self._input_lock:
             self._stop_input_shell()
@@ -403,8 +418,8 @@ class Emulator:
                 "shell",
                 "am",
                 "start",
-                "-n",
-                "com.android.chrome/com.google.android.apps.chrome.Main",
+                "-a",
+                "android.intent.action.VIEW",
                 "-d",
                 f"'{url}'",
             ]

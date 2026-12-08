@@ -134,12 +134,12 @@ def towers() -> dict[str, Any]:
 # Full HP by tower level, from 1. Towers scale by their own table, which the
 # game's files leave out (see towers()), so it's written out here. Level 1
 # matches the files' 2400 and 1400; real battles showed level 9 and 11
-# princess towers at 2534 and 3052. Levels past 14 aren't known yet.
+# princess towers at 2534 and 3052.
 TOWER_HITPOINTS = {
     "princess": (1400, 1512, 1624, 1750, 1890, 2030, 2184,
-                 2352, 2534, 2786, 3052, 3346, 3668, 4032),
+                 2352, 2534, 2786, 3052, 3346, 3668, 4032, 4424),
     "king": (2400, 2568, 2736, 2904, 3096, 3312, 3528,
-             3768, 4008, 4392, 4824, 5304, 5832, 6408),
+             3768, 4008, 4392, 4824, 5304, 5832, 6408, 7032),
 }  # fmt: skip
 
 

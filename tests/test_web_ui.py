@@ -198,3 +198,7 @@ def test_app_js_has_valid_syntax() -> None:
 
 def test_config_sections_cover_all_fields() -> None:
     assert set(Config.model_fields) == {"bot", "adb", "visuals", "ingame"}
+
+
+def test_html_has_no_inline_event_handlers() -> None:
+    assert not re.search(r"\son[a-z]+\s*=", HTML_TEXT, re.IGNORECASE)

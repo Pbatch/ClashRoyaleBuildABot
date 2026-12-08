@@ -13,6 +13,8 @@ class BridgeAction(Action):
     play this card at the bridge on the side of the weakest tower
     """
 
+    TILES = (LEFT_BRIDGE, RIGHT_BRIDGE)
+
     def calculate_score(self, state: State) -> list[float]:
         tile = (self.tile_x, self.tile_y)
         if tile not in {LEFT_BRIDGE, RIGHT_BRIDGE}:

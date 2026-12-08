@@ -1,6 +1,7 @@
 """The emulator reading frames from the screen server (faked here; the
 real client is in test_jpeg_screen.py), and closing cleanly."""
 
+import subprocess
 import threading
 from collections.abc import Callable, Iterable, Iterator
 from typing import Never
@@ -204,3 +205,37 @@ def test_load_deck_opens_link_without_reading_stdin(
     assert len(commands) == 1
     assert commands[0][:3] == ["shell", "am", "start"]
     assert f"deck={Cards.KNIGHT.id_};{Cards.ARCHERS.id_}" in commands[0][-1]
+
+
+def test_close_still_restores_display_when_screen_close_raises(
+    make_emulator: MakeEmulator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    emulator, screen = make_emulator([picture(1)])
+    restored = False
+
+    def broken_close() -> Never:
+        raise RuntimeError("adb disconnected")
+
+    def mark_restored() -> None:
+        nonlocal restored
+        restored = True
+
+    monkeypatch.setattr(screen, "close", broken_close)
+    monkeypatch.setattr(emulator, "_restore_display", mark_restored)
+
+    emulator.close()
+    assert restored
+
+
+def test_run_command_timeout_raises_e007(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    emulator = Emulator.__new__(Emulator)
+    emulator.device_serial = "test-device"
+
+    def timed_out(*_args: object, **_kwargs: object) -> Never:
+        raise subprocess.TimeoutExpired("adb", 30)
+
+    monkeypatch.setattr(subprocess, "run", timed_out)
+    with pytest.raises(WikifiedError, match="E007"):
+        emulator._run_command(["get-state"])

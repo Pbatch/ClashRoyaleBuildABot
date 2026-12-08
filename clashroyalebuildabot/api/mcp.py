@@ -12,7 +12,11 @@ from fastmcp.exceptions import ToolError
 from fastmcp.utilities.types import Image
 from mcp.types import ToolAnnotations
 
-from clashroyalebuildabot.api.operations import ApiError, Jpeg, Operation
+from clashroyalebuildabot.api.operations import (
+    ApiError,
+    Operation,
+    returns_jpeg,
+)
 
 INSTRUCTIONS = """\
 Drives a Clash Royale bot on an Android device or emulator.
@@ -36,7 +40,7 @@ def as_tool(fn: Callable[..., Any]) -> Callable[..., Any]:
     """fn as a tool: ApiError becomes ToolError, and Jpeg becomes an
     image. The signature and docstring, and so the schema, are fn's."""
     signature = inspect.signature(fn)
-    returns_jpeg = signature.return_annotation is Jpeg
+    is_jpeg = returns_jpeg(fn)
 
     @functools.wraps(fn)
     def tool(*args: Any, **kwargs: Any) -> Any:  # noqa: ANN401
@@ -46,11 +50,11 @@ def as_tool(fn: Callable[..., Any]) -> Callable[..., Any]:
             # Expected, like a REST 4xx: not worth an ERROR line per
             # refused play.
             raise ToolError(e.tool_message(), log_level=logging.DEBUG) from e
-        if returns_jpeg:
+        if is_jpeg:
             return Image(data=result.data, format="jpeg")
         return result
 
-    if returns_jpeg:
+    if is_jpeg:
         tool.__signature__ = signature.replace(  # ty: ignore[missing-attribute]
             return_annotation=Image
         )

@@ -2,6 +2,7 @@
 
 const $ = (id) => document.getElementById(id);
 const WS_BASE = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api`;
+const DECK_SIZE = 8;
 const MAX_LOG_LINES = 2000;
 const STATUS_TEXT = {
   stopped: "Stopped", running: "Running", paused: "Paused",
@@ -10,6 +11,9 @@ const STATUS_TEXT = {
 
 let status = "offline";
 let config = null;
+
+$("logo")?.addEventListener("error", (e) => e.currentTarget.remove());
+$("settings").addEventListener("submit", (e) => e.preventDefault());
 
 // ---- Helpers ----------------------------------------------------------
 
@@ -53,7 +57,18 @@ function stream(path, { binary = false, onMessage, onOpen, onClose }) {
     ws = new WebSocket(WS_BASE + path);
     if (binary) ws.binaryType = "blob";
     ws.onopen = () => { delay = 500; onOpen?.(); };
-    ws.onmessage = (event) => onMessage(binary ? event.data : JSON.parse(event.data));
+    ws.onmessage = (event) => {
+      if (binary) {
+        onMessage(event.data);
+        return;
+      }
+      try {
+        onMessage(JSON.parse(event.data));
+      } catch {
+        // Ignore malformed JSON frames rather than breaking the socket.
+      }
+    };
+    ws.onerror = () => ws?.close();
     ws.onclose = () => {
       if (stopped) return;
       onClose?.();
@@ -177,7 +192,11 @@ async function pushDeckSlot(index, chosen) {
     showConfig(await api("PATCH", "/config", { bot: { deck: next } }));
   } catch (e) {
     toast(e.message, true);
-    showConfig(await api("GET", "/config"));
+    try {
+      showConfig(await api("GET", "/config"));
+    } catch {
+      // Server unreachable; keep current UI state until reconnect.
+    }
   }
 }
 
@@ -214,7 +233,11 @@ async function pushSetting(el) {
     toast(e.message, true);
     // Back to the value still in use.
     if (document.activeElement === el) el.blur();
-    showConfig(await api("GET", "/config"));
+    try {
+      showConfig(await api("GET", "/config"));
+    } catch {
+      // Server unreachable; keep current UI state until reconnect.
+    }
   }
 }
 
@@ -236,7 +259,6 @@ $("save").onclick = async () => {
 
 // ---- Opponent's deck -----------------------------------------------------
 
-const DECK_SIZE = 8;
 const SPELLS_NOTE = "Worked out from the units they put down, so spells never show up.";
 
 /** Their cards seen so far this battle, in the order they were seen, then
@@ -300,11 +322,14 @@ stream("/states", {
 
 let stopFrames = null;
 let shotUrl = null;
+let pendingUrl = null;
 let lastShotAt = 0;
 
 function clearShot() {
   $("shot").classList.remove("live");
   $("shot-img").removeAttribute("src");
+  if (pendingUrl) URL.revokeObjectURL(pendingUrl);
+  pendingUrl = null;
   if (shotUrl) URL.revokeObjectURL(shotUrl);
   shotUrl = null;
 }
@@ -318,7 +343,17 @@ function syncFrames() {
       onMessage(blob) {
         const url = URL.createObjectURL(blob);
         const img = $("shot-img");
-        img.onload = () => { if (shotUrl && shotUrl !== url) URL.revokeObjectURL(shotUrl); shotUrl = url; };
+        if (pendingUrl) URL.revokeObjectURL(pendingUrl);
+        pendingUrl = url;
+        img.onload = () => {
+          if (pendingUrl === url) pendingUrl = null;
+          if (shotUrl && shotUrl !== url) URL.revokeObjectURL(shotUrl);
+          shotUrl = url;
+        };
+        img.onerror = () => {
+          if (pendingUrl === url) pendingUrl = null;
+          URL.revokeObjectURL(url);
+        };
         img.src = url;
         lastShotAt = Date.now();
         $("shot").classList.add("live");
@@ -367,9 +402,8 @@ setInterval(() => {
 const logBox = $("log");
 const filterBox = $("log-filter");
 
-function matchesFilter(line) {
-  const q = filterBox.value.trim().toLowerCase();
-  return !q || line.textContent.toLowerCase().includes(q);
+function matchesFilter(line, query = filterBox.value.trim().toLowerCase()) {
+  return !query || line.textContent.toLowerCase().includes(query);
 }
 
 function appendLog(event) {
@@ -386,8 +420,15 @@ function appendLog(event) {
   if (atBottom) logBox.scrollTop = logBox.scrollHeight;
 }
 
+let filterTimer;
 filterBox.addEventListener("input", () => {
-  for (const line of logBox.children) line.classList.toggle("hidden", !matchesFilter(line));
+  clearTimeout(filterTimer);
+  filterTimer = setTimeout(() => {
+    const query = filterBox.value.trim().toLowerCase();
+    for (const line of logBox.children) {
+      line.classList.toggle("hidden", !matchesFilter(line, query));
+    }
+  }, 100);
 });
 $("log-clear").onclick = () => logBox.replaceChildren();
 
@@ -401,8 +442,14 @@ stream("/events", {
         api("GET", "/meta"),
       ]);
       if (Array.isArray(meta?.cards)) {
-        allCards = meta.cards.map((c) => c.name);
-        buildDeckSelects(allCards);
+        const nextCards = meta.cards.map((c) => c.name);
+        const changed =
+          nextCards.length !== allCards.length ||
+          nextCards.some((name, i) => name !== allCards[i]);
+        if (changed || deckBox.childElementCount !== DECK_SIZE) {
+          allCards = nextCards;
+          buildDeckSelects(allCards);
+        }
       }
       showConfig(cfg);
     } catch (e) {

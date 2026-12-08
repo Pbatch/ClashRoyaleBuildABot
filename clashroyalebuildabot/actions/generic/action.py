@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from typing import ClassVar
 
 from clashroyalebuildabot.game.cards import Card
 from clashroyalebuildabot.game.state import State
@@ -6,6 +7,8 @@ from clashroyalebuildabot.game.state import State
 
 class Action(ABC):
     CARD: Card
+    # Optional fixed candidate tiles. None means every valid tile for the card.
+    TILES: ClassVar[tuple[tuple[int, int], ...] | None] = None
 
     def __init__(self, index: int, tile_x: int, tile_y: int) -> None:
         self.index = index

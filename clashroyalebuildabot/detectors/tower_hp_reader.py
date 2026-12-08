@@ -126,6 +126,11 @@ class HPFilter:
         # Since when every reading has been above the HP, or None.
         self._above_since: float | None = None
 
+    def reset(self) -> None:
+        """Forget any unconfirmed reading (e.g. when the bar is occluded)."""
+        self._pending = None
+        self._above_since = None
+
     def update(
         self, hp: float, reading: float, now: float, cap: float
     ) -> float:
@@ -189,21 +194,35 @@ class TowerHPReader:
         """Read all six towers in this frame, in one batch, and return
         every tower's HP."""
         now = self._clock()
-        crops = {name: crop(image, box) for name, box in TOWER_BOXES.items()}
-        hps = self._model.read(list(crops.values()))
+        active = [
+            (name, crop(image, box))
+            for name, box in TOWER_BOXES.items()
+            if not (
+                name in self._unseen_since
+                and getattr(self._towers, name).hp == 0
+            )
+        ]
+        hps = (
+            self._model.read([tower for _, tower in active]) if active else []
+        )
         changes = {}
-        for (name, tower), hp in zip(crops.items(), hps, strict=True):
+        for (name, tower), hp in zip(active, hps, strict=True):
             last = getattr(self._towers, name)
             princess = name in self._unseen_since
-            if princess and last.hp == 0:
-                continue  # rubble doesn't come back
-            bar = bar_share(tower, "enemy" in name) >= BAR_SHARE
+            # For a princess tower whose number was read, bar_share isn't used.
+            bar = (
+                False
+                if princess and hp is not None
+                else bar_share(tower, "enemy" in name) >= BAR_SHARE
+            )
             if hp is not None and (princess or bar):
                 cap = full_hp(name, last.level)
                 filtered = self._filters[name].update(last.hp, hp, now, cap)
                 changes[name] = Tower(hp=filtered, level=last.level)
                 if princess and filtered != UNKNOWN_HP:
                     self._first_hp.setdefault(name, filtered)
+            else:
+                self._filters[name].reset()
             if not princess:
                 continue
             if hp is not None or bar:

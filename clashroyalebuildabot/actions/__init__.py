@@ -57,12 +57,16 @@ def action_for(card: Card) -> type[Action]:
     info = game_data.data()["cards"][card.name]
     card_type = info["type"]
     attrs: dict[str, object] = {"CARD": card}
+    spell = info.get("spell")
     base: type[Action]
-    if card_type == "spell":
+    if (
+        card_type == "spell"
+        and spell
+        and spell.get("radius")
+        and card.name not in {"clone", "rage"}
+    ):
         base = SpellAction
-        spell = info.get("spell")
-        if spell and spell.get("radius"):
-            attrs["RADIUS"] = float(spell["radius"])
+        attrs["RADIUS"] = float(spell["radius"])
     elif card_type == "building":
         base = DefenseAction
     else:

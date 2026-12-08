@@ -6,6 +6,13 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   linting:
     runs-on: ${{ matrix.os }}
@@ -26,7 +33,7 @@ jobs:
       run: uv python install ${{ matrix.python-version }}
 
     - name: Install dependencies
-      run: uv sync --extra dev
+      run: uv sync --locked --extra dev
 
     - name: Run Ruff Check (Linting)
       run: uv run ruff check .
@@ -36,10 +43,3 @@ jobs:
 
     - name: Run ty (Type checking)
       run: uv run ty check
-
-    - name: Clean up
-      shell: bash
-      run: |
-        rm -rf build
-        rm -rf *.egg-info
-        rm -rf dist

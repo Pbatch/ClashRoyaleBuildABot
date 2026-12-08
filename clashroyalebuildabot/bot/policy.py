@@ -38,7 +38,14 @@ class ScoringPolicy:
             action = self.cards_to_actions.get(card)
             if action is None:
                 continue
-            actions.extend(action(i, x, y) for x, y in tiles_for(card, state))
+            valid = tiles_for(card, state)
+            if action.TILES is not None:
+                candidates = [
+                    (x, y) for x, y in action.TILES if [x, y] in valid
+                ]
+            else:
+                candidates = valid
+            actions.extend(action(i, x, y) for x, y in candidates)
         return actions
 
     def choose(self, state: State) -> Play | None:
