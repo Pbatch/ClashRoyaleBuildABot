@@ -138,6 +138,8 @@ The bot can leave the decisions to another program: a script, a bot of your own 
 | `GET /api/state` | The game as of the latest frame. `404` until the bot has read one. |
 | `GET /api/actions` | The cards you can play right now, with every tile each can go on, or why nothing can be played. |
 | `POST /api/play` | Play a card. Waits until the bot has tapped it, then returns. |
+| `POST /api/tap` | Tap the screen at normalised `[0, 1]` coordinates. Works on any screen while running or paused. |
+| `POST /api/swipe` | Swipe across the screen in normalised `[0, 1]` coordinates. Works on any screen while running or paused. |
 | `GET /api/screenshot.jpg` | The latest annotated screenshot, as a JPEG, while `visuals.show_images` is on. `404` until there is one. |
 | `/api/states` (WebSocket) | Every frame's state as it's read, the same as `GET /api/state` returns: up to 10 a second in a battle, and 2 a second outside one. A slow connection skips to the newest. |
 
@@ -191,13 +193,15 @@ Troops and buildings can only go on your half, apart from the tiles under your o
     ],
     "opponent_cards": ["giant", "musketeer"]
   },
-  "pending_play": null
+  "pending_play": null,
+  "buttons": []
 }
 ```
 
 - Cards and units are named, for example `"baby_dragon"`. The names are the same everywhere in the API.
 - `screen` is `in_game` during a battle. The other screens are `lobby`, `end_of_game` (the results screen) and `unknown` (loading, searching for an opponent, a popup).
 - `battle` is everything read from the battle. It's `null` on every screen but `in_game`, since there's nothing to read there.
+- `buttons` lists UI buttons detected outside a battle (such as `battle`, `play_again`, `ok`, `close_x`, `cancel`, `continue`, `claim`, `reload`, `copy_to_deck`, and the bottom nav tabs), each with its normalised `[0, 1]` centre `(x, y)`, size and confidence, ready to pass to `POST /api/tap`. Empty during a battle.
 - `null` inside `battle` means "not read yet". A tower's `hp` is `null` until its health bar is first read, and a king tower's stays `null` until it's first hit, since it shows no health bar before then. Use `destroyed` to tell whether a tower is standing.
 - A hand card is `playable` when the game shows it in colour (not greyed out) and the elixir read covers its cost. That's when `POST /api/play` will take it.
 - **Detections are noisy.** They come from the unit detector, so units can flicker in and out between frames, and a swarm may be miscounted. `conf` is the detector's confidence, from 0 to 1. Look at a few frames before you react to a single detection.
@@ -239,6 +243,22 @@ If the card isn't played, you get a `409` with a reason you can match on, and a 
 | `bad_tile` | The card can't go on that tile. |
 
 A `hand_index` or tile outside the grid is a `422` instead, as with settings.
+
+### Navigating menus (tap and swipe)
+
+Outside a battle—to dismiss popups, switch tabs, choose a game mode, or get past an `unknown` screen—use `POST /api/tap` and `POST /api/swipe` after looking at `GET /api/screenshot.jpg`. Both take normalised coordinates from `0` to `1`, where `(0, 0)` is top-left and `(1, 1)` is bottom-right, so you don't need to convert between screenshot pixels and device pixels:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/tap \
+  -H "Content-Type: application/json" \
+  -d '{"x": 0.5, "y": 0.78}'
+
+curl -X POST http://127.0.0.1:8000/api/swipe \
+  -H "Content-Type: application/json" \
+  -d '{"x1": 0.5, "y1": 0.75, "x2": 0.5, "y2": 0.25, "duration_ms": 300}'
+```
+
+`duration_ms` is optional (default `300`, range `50`–`5000`). Unlike `POST /api/play`, `tap` and `swipe` work on any screen, while the bot is running or paused, and with either `builtin` or `external` policy. If the bot isn't running, they return `409` (`not_running`); coordinates outside `[0, 1]` return `422`.
 
 ### Unit and card stats
 
@@ -303,6 +323,7 @@ Every request in this page is also a tool, with the same name as its `operationI
 | `get_meta`, `get_unit`, `get_card` | `GET /api/meta`, `/api/units/{name}`, `/api/cards/{name}` |
 | `get_state`, `get_actions` | `GET /api/state`, `/api/actions` |
 | `play` | `POST /api/play`. It takes the play as `request`: `{"hand_index": 0, "tile_x": 9, "tile_y": 5}`. |
+| `tap`, `swipe` | `POST /api/tap` and `POST /api/swipe`, in normalised `[0, 1]` coordinates (`(0, 0)` top-left, `(1, 1)` bottom-right). Useful for navigating menus or clearing `unknown` screens after inspecting `screenshot`. |
 | `screenshot` | `GET /api/screenshot.jpg`, as an image the agent can look at. Needs `visuals.show_images` on. |
 
 An error comes back as a tool error with the same message. A refused play starts with its reason, for example `not_enough_elixir: witch costs 5, elixir is 3.`

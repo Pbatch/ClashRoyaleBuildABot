@@ -17,6 +17,19 @@ class ScreenName(StrEnum):
 
 
 @dataclass(frozen=True)
+class ButtonDetection:
+    """A UI button detected on a non-battle screen, in normalised [0, 1]
+    coordinates where (0, 0) is top-left and (1, 1) is bottom-right."""
+
+    name: str
+    x: float
+    y: float
+    width: float
+    height: float
+    conf: float
+
+
+@dataclass(frozen=True)
 class Screen:
     name: ScreenName
     # Where to tap to leave the screen, in 720x1280 coordinates.

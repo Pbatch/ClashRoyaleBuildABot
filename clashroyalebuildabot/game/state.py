@@ -3,7 +3,7 @@ from dataclasses import field
 from pydantic.dataclasses import dataclass
 
 from clashroyalebuildabot.game.cards import Card
-from clashroyalebuildabot.game.screens import ScreenName
+from clashroyalebuildabot.game.screens import ButtonDetection, ScreenName
 from clashroyalebuildabot.game.timer import Timer
 from clashroyalebuildabot.game.towers import Towers
 from clashroyalebuildabot.game.units import UnitDetection
@@ -26,3 +26,5 @@ class State:
     # The opponent's cards seen this battle, from the units they put down,
     # in the order they were first seen. Spells are never seen.
     opponent_cards: list[Card] = field(default_factory=list)
+    # UI buttons detected outside a battle, in normalised [0, 1] coordinates.
+    buttons: list[ButtonDetection] = field(default_factory=list)

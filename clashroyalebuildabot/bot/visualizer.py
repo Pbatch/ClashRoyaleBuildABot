@@ -13,6 +13,7 @@ from clashroyalebuildabot.constants.screenshot import (
     PRINCESS_TOWER_BOXES,
     TIMER_BOX,
 )
+from clashroyalebuildabot.game.screens import ButtonDetection, ScreenName
 from clashroyalebuildabot.game.state import State
 from clashroyalebuildabot.game.units import UnitDetection
 from clashroyalebuildabot.utils.image import Box, save
@@ -24,6 +25,7 @@ WHITE: RGBA = (255, 255, 255, 255)
 # Frames are RGB.
 ALLY_RGBA: RGBA = (0, 200, 80, 200)
 ENEMY_RGBA: RGBA = (230, 40, 50, 200)
+BUTTON_RGBA: RGBA = (0, 170, 220, 210)
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 FONT_SCALE = 0.35
 
@@ -188,10 +190,36 @@ class Visualizer:
         overtime = " OT" if timer.overtime else ""
         yield TIMER_BOX, f"{timer.time_left:g}s{overtime}"
 
+    def _draw_buttons(
+        self, d: np.ndarray, buttons: list[ButtonDetection]
+    ) -> None:
+        height, width = d.shape[:2]
+        for button in buttons:
+            half_w = button.width * width / 2
+            half_h = button.height * height / 2
+            cx = button.x * width
+            cy = button.y * height
+            bbox: Box = (
+                cx - half_w,
+                cy - half_h,
+                cx + half_w,
+                cy + half_h,
+            )
+            self._draw_text(
+                d,
+                bbox,
+                f"{display_name(button.name)} {button.conf:.2f}",
+                BUTTON_RGBA,
+            )
+
     def _annotate_image(self, image: np.ndarray, state: State) -> np.ndarray:
         # Drawn on a copy: the emulator hands the same frame out again when
         # the screen doesn't change, and it must reach the detectors clean.
         d = image.copy()
+        if state.screen != ScreenName.IN_GAME:
+            self._draw_buttons(d, state.buttons)
+            return d
+
         for bbox, text in self._number_labels(state):
             self._rectangle(d, bbox)
             self._draw_text(d, bbox, text)

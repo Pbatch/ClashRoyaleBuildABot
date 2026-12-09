@@ -1,4 +1,4 @@
-"""Tell which screen a frame shows from a few fixed parts of it.
+"""Tell which screen a frame shows.
 
 A battle is recognised by its HUD, read with the models the bot reads it
 with anyway: the timer shows a time, read for sure, and the elixir bar is
@@ -8,77 +8,54 @@ screen, after the card and elixir bars have gone; and menus have pink of
 their own. Deciding from the frame itself means the bot plays as soon as a
 battle starts and stops as soon as it ends.
 
-Outside a battle, the bot only acts on three screens: the lobby, where it
-taps Battle, and the two layouts of the results screen, where it taps Play
-Again or OK. Each is recognised by its buttons, which look the same whatever
-the arena, event or background behind them. Anything else is UNKNOWN, which
-the bot waits through.
-
-Each button check compares a small thumbnail of where the button should be
-with its own thumbnail, in constants/screen_hashes.py. All of it costs next
-to nothing, so every frame is classified as it arrives.
+Outside a battle, a lightweight OpenVINO YOLO26n model (ButtonDetector) finds
+the UI buttons on screen—Battle, Play Again, OK, close X, Cancel, Continue,
+Claim, Reload, Copy to Deck and the bottom nav tabs—wherever they appear.
+From those, the screen detector classifies LOBBY, END_OF_GAME,
+BYPASS_END_OF_GAME or UNKNOWN, and caches the detected buttons on
+``last_buttons`` for the bot and API.
 """
 
 from typing import TYPE_CHECKING
 
 import numpy as np
 
-from clashroyalebuildabot.constants.screen_hashes import BUTTON_HASHES
 from clashroyalebuildabot.constants.screenshot import (
     ELIXIR_NUMBER_BOX,
-    LOBBY_BATTLE_BOX,
-    RESULTS_CENTRE_OK_BOX,
-    RESULTS_OK_BOX,
-    RESULTS_PLAY_AGAIN_BOX,
     TIMER_BOX,
 )
 from clashroyalebuildabot.detectors import (
+    button_detector,
     digit_model,
     elixir_reader,
     timer_reader,
 )
 from clashroyalebuildabot.game import ScreenName
-from clashroyalebuildabot.utils.image import Box, crop
-from clashroyalebuildabot.utils.thumbnail import from_hex, thumbnail
+from clashroyalebuildabot.game.screens import ButtonDetection
+from clashroyalebuildabot.utils.image import crop
 
 if TYPE_CHECKING:
     from clashroyalebuildabot.game.timer import Timer
 
-THUMBNAIL_SIZE = (16, 6)
 # How sure of the time the timer model must be to call it a battle. On
 # battle frames it's 0.99 or more; on menus it reads nothing.
 BATTLE_TIMER_CONFIDENCE = 0.95
 
 
-def screen_thumbnail(
-    image: np.ndarray, box: Box, size: tuple[int, int] = THUMBNAIL_SIZE
-) -> np.ndarray:
-    """A box of the frame as colour pixels, 16x6 unless ``size`` is given."""
-    return thumbnail(crop(image, box), size)
-
-
-def _differs(a: np.ndarray, reference: np.ndarray) -> float:
-    """Mean difference per colour channel, out of 255."""
-    return float(np.mean(np.abs(a.astype(np.float32) - reference)))
-
-
 class ScreenDetector:
-    def __init__(self, threshold: float = 20) -> None:
-        # On real frames a button matches its thumbnail within 5, and
-        # anything else differs by 38 or more.
-        self.threshold = threshold
-        self.references = {
-            name: from_hex(value, THUMBNAIL_SIZE)
-            for name, value in BUTTON_HASHES.items()
-        }
+    def __init__(
+        self, button_model_path: str = button_detector.MODEL_PATH
+    ) -> None:
         self.timer = digit_model.load(
             timer_reader.MODEL_PATH, timer_reader.CHARS
         )
         self.elixir = digit_model.load(elixir_reader.MODEL_PATH)
-        # Cached from the latest in_battle() check so StateReader doesn't
-        # run the same two CNNs a second time on the same frame.
+        self.buttons = button_detector.ButtonDetector(button_model_path)
+        # Cached from the latest in_battle() / run() check so StateReader
+        # doesn't run the same CNNs a second time on the same frame.
         self.last_timer: Timer | None = None
         self.last_elixir: int | None = None
+        self.last_buttons: list[ButtonDetection] = []
 
     def in_battle(self, image: np.ndarray) -> bool:
         """The timer shows a time, read for sure, and the elixir bar is
@@ -102,19 +79,39 @@ class ScreenDetector:
             return True
         return False
 
-    def _shows(self, image: np.ndarray, button: str, box: Box) -> bool:
-        diff = _differs(screen_thumbnail(image, box), self.references[button])
-        return diff < self.threshold
+    @staticmethod
+    def _screen_from_buttons(
+        buttons: list[ButtonDetection],
+    ) -> ScreenName | None:
+        names = {b.name for b in buttons}
+        if "battle" in names:
+            return ScreenName.LOBBY
+        if "play_again" in names and "ok" in names:
+            return ScreenName.END_OF_GAME
+        if (
+            "ok" in names
+            and "cancel" not in names
+            and "close_x" not in names
+            and any(
+                b.name == "ok" and 0.42 <= b.x <= 0.58 and b.y > 0.78
+                for b in buttons
+            )
+        ):
+            return ScreenName.BYPASS_END_OF_GAME
+        return None
+
+    def detect(
+        self, image: np.ndarray
+    ) -> tuple[ScreenName, list[ButtonDetection]]:
+        """Classify the screen and, outside a battle, return any detected
+        UI buttons."""
+        self.last_buttons = []
+        if self.in_battle(image):
+            return ScreenName.IN_GAME, []
+        buttons = self.buttons.run(image)
+        self.last_buttons = buttons
+        screen = self._screen_from_buttons(buttons)
+        return screen or ScreenName.UNKNOWN, buttons
 
     def run(self, image: np.ndarray) -> ScreenName:
-        if self.in_battle(image):
-            return ScreenName.IN_GAME
-        if self._shows(image, "battle", LOBBY_BATTLE_BOX):
-            return ScreenName.LOBBY
-        if self._shows(image, "ok", RESULTS_OK_BOX) and self._shows(
-            image, "play_again", RESULTS_PLAY_AGAIN_BOX
-        ):
-            return ScreenName.END_OF_GAME
-        if self._shows(image, "ok", RESULTS_CENTRE_OK_BOX):
-            return ScreenName.BYPASS_END_OF_GAME
-        return ScreenName.UNKNOWN
+        return self.detect(image)[0]

@@ -40,6 +40,8 @@ HAND = [
 class Device:
     def __init__(self) -> None:
         self.taps: list[list[tuple[float, float]]] = []
+        self.clicks: list[tuple[float, float]] = []
+        self.swipes: list[tuple[float, float, float, float, int]] = []
 
     def take_screenshot(self) -> np.ndarray:
         time.sleep(0.005)
@@ -49,7 +51,17 @@ class Device:
         self.taps.append(list(points))
 
     def click(self, x: float, y: float) -> None:
-        pass
+        self.clicks.append((x, y))
+
+    def swipe(
+        self,
+        x1: float,
+        y1: float,
+        x2: float,
+        y2: float,
+        duration_ms: int = 300,
+    ) -> None:
+        self.swipes.append((x1, y1, x2, y2, duration_ms))
 
     def load_deck(self, cards: Sequence[Card]) -> None:
         pass
@@ -431,3 +443,45 @@ def test_state_has_the_elixir_rate(
         start(client)
         rate = client.get("/api/state").json()["battle"]["elixir_rate"]
     assert rate == {"seconds_per_elixir": 0.93, "multiplier": 3}
+
+
+def test_tap_and_swipe_scale_normalised_coords(
+    make_client: MakeClient, device: Device, reader: StateReader
+) -> None:
+    # Works on unknown screens, with builtin policy, and while paused.
+    reader.state = make_state(screen=ScreenName.UNKNOWN)
+    with make_client(policy="builtin") as client:
+        assert (
+            client.post("/api/tap", json={"x": 0.5, "y": 0.5}).status_code
+            == 409
+        )
+        start(client)
+        assert client.post("/api/pause").status_code == 200
+
+        tap = client.post("/api/tap", json={"x": 0.5, "y": 0.75})
+        assert tap.status_code == 200
+        assert tap.json() == {"x": 0.5, "y": 0.75}
+        assert device.clicks == [(360.0, 960.0)]
+
+        swipe = client.post(
+            "/api/swipe",
+            json={
+                "x1": 0.5,
+                "y1": 0.75,
+                "x2": 0.5,
+                "y2": 0.25,
+                "duration_ms": 400,
+            },
+        )
+        assert swipe.status_code == 200
+        assert swipe.json() == {
+            "x1": 0.5,
+            "y1": 0.75,
+            "x2": 0.5,
+            "y2": 0.25,
+            "duration_ms": 400,
+        }
+        assert device.swipes == [(360.0, 960.0, 360.0, 320.0, 400)]
+
+        bad = client.post("/api/tap", json={"x": 1.5, "y": 0.5})
+        assert bad.status_code == 422

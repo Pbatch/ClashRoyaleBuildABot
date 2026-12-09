@@ -20,6 +20,11 @@ REST, under /api:
     POST  /play     {"hand_index", "tile_x", "tile_y", "frame"?, "max_age"?}
                     Waits until the bot has tapped it: 200 with the play,
                     or 409 with {"reason", "message"} if it wasn't made.
+    POST  /tap      {"x", "y"} in normalised [0, 1] coordinates. Taps the
+                    screen on any screen while running or paused.
+    POST  /swipe    {"x1", "y1", "x2", "y2", "duration_ms"?} in normalised
+                    [0, 1] coordinates. Swipes on any screen while running
+                    or paused.
     GET   /screenshot.jpg   The latest annotated frame, while
                     visuals.show_images is on. 404 until there is one.
 

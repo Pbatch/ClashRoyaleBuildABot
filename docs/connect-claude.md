@@ -55,6 +55,7 @@ Start a Claude Code session with `claude`, then ask, for example:
 
 - "Is the Clash Royale bot running? Start it."
 - "Show me a screenshot of the game and tell me what's happening."
+- "The bot is stuck on an unknown screen—take a screenshot and dismiss whatever popup is in the way."
 - "Why didn't the bot play anything in the last few seconds?"
 - "What are the Witch's stats at level 11? How does it compare to the Musketeer?"
 - "Turn on show_images and save the config."

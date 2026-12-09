@@ -62,6 +62,12 @@ MODELS_BASE_URL = (
     f"https://huggingface.co/{MODELS_REPO}/resolve/{MODELS_REVISION}"
 )
 MODEL_FILES: dict[str, str] = {
+    "buttons.xml": (
+        "96ac2674c1a12da0c312bf886b13b472f279ec5765d5efbf22bb7c7cdb1840f6"
+    ),
+    "buttons.bin": (
+        "ad4f6d3cd689be20f568d394ed2ffa3994fd0e0a5605ee4298158759ade565cf"
+    ),
     "card_embedder.xml": (
         "8941c3d2ba3a6600fae137a060388cc90115de0635c0545271d9e2ad594487c3"
     ),

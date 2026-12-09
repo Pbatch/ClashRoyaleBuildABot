@@ -154,6 +154,25 @@ def test_a_play_through_a_tool(
             )
 
 
+def test_tap_and_swipe_through_tools(
+    make_client: MakeClient, device: Device
+) -> None:
+    with make_client() as client:
+        with pytest.raises(ToolError, match=r"^not_running: "):
+            call(client, "tap", {"request": {"x": 0.5, "y": 0.5}})
+        start(client)
+        tap_res = call(client, "tap", {"request": {"x": 0.25, "y": 0.5}})
+        assert (tap_res.data.x, tap_res.data.y) == (0.25, 0.5)
+        assert device.clicks == [(180.0, 640.0)]
+        swipe_res = call(
+            client,
+            "swipe",
+            {"request": {"x1": 0.5, "y1": 0.8, "x2": 0.5, "y2": 0.2}},
+        )
+        assert swipe_res.data.duration_ms == 300
+        assert device.swipes == [(360.0, 1024.0, 360.0, 256.0, 300)]
+
+
 def test_mcp_is_served_over_http(controller: BotController) -> None:
     initialize = {
         "jsonrpc": "2.0",
