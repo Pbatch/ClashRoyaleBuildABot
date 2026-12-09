@@ -26,6 +26,10 @@ from clashroyalebuildabot.api.schemas import (
     PlayOut,
     RejectionOut,
     StateOut,
+    SwipeIn,
+    SwipeOut,
+    TapIn,
+    TapOut,
     UnitStatsOut,
     meta,
 )
@@ -333,6 +337,42 @@ def operations(
             raise ApiError(409, e.message, reason=e.reason) from e
         return PlayOut.of(result)
 
+    def tap(request: TapIn) -> TapOut:
+        """Tap the screen at normalised coordinates (x, y) in [0, 1], where
+        (0, 0) is top-left and (1, 1) is bottom-right. Works on any screen
+        while the bot is running or paused, regardless of policy: useful for
+        navigating menus, dismissing popups, or getting past an unknown
+        screen after inspecting screenshot."""
+        try:
+            controller.tap(request.x, request.y)
+        except PlayRejected as e:
+            raise ApiError(409, e.message, reason=e.reason) from e
+        return TapOut(x=request.x, y=request.y)
+
+    def swipe(request: SwipeIn) -> SwipeOut:
+        """Swipe across the screen from (x1, y1) to (x2, y2) in normalised
+        [0, 1] coordinates, where (0, 0) is top-left and (1, 1) is
+        bottom-right, over duration_ms milliseconds (default 300). Works on
+        any screen while the bot is running or paused, regardless of policy:
+        useful for scrolling menus or drawers."""
+        try:
+            controller.swipe(
+                request.x1,
+                request.y1,
+                request.x2,
+                request.y2,
+                request.duration_ms,
+            )
+        except PlayRejected as e:
+            raise ApiError(409, e.message, reason=e.reason) from e
+        return SwipeOut(
+            x1=request.x1,
+            y1=request.y1,
+            x2=request.x2,
+            y2=request.y2,
+            duration_ms=request.duration_ms,
+        )
+
     def screenshot() -> Jpeg:
         """The latest annotated frame, as a JPEG: the screen with what the
         bot detected drawn on it. Needs visuals.show_images on."""
@@ -396,6 +436,8 @@ def operations(
         ),
         Operation(get_actions, "GET", "/actions", read_only=True),
         Operation(play, "POST", "/play", responses=rejection),
+        Operation(tap, "POST", "/tap", responses=rejection),
+        Operation(swipe, "POST", "/swipe", responses=rejection),
         Operation(
             screenshot,
             "GET",

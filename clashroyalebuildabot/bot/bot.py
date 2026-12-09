@@ -24,6 +24,7 @@ from clashroyalebuildabot.bot.visualizer import FrameCallback, Visualizer
 from clashroyalebuildabot.config import Config
 from clashroyalebuildabot.constants.device_screen import (
     DISPLAY_HEIGHT,
+    DISPLAY_WIDTH,
     HAND_CARD_BOXES,
     TILE_HEIGHT,
     TILE_INIT_X,
@@ -38,6 +39,21 @@ from clashroyalebuildabot.game.state import State
 
 # Screens the bot just waits through.
 WAITING_SCREENS = {ScreenName.UNKNOWN}
+# Button name to tap for each menu screen, when detected by ButtonDetector.
+_SCREEN_BUTTON: dict[ScreenName, str] = {
+    ScreenName.LOBBY: "battle",
+    ScreenName.END_OF_GAME: "play_again",
+    ScreenName.BYPASS_END_OF_GAME: "ok",
+}
+# Safe buttons the bot can tap to recover from an UNKNOWN screen when
+# auto_start_game is on, in priority order.
+_RECOVERY_BUTTONS: tuple[str, ...] = (
+    "reload",
+    "continue",
+    "claim",
+    "close_x",
+    "battle_tab",
+)
 # Seconds between looks at a screen outside a battle. Nothing there needs
 # an answer faster.
 SCREEN_POLL_DELAY = 0.5
@@ -62,6 +78,14 @@ class Device(Protocol):
     def take_screenshot(self) -> np.ndarray | None: ...
     def click(self, x: float, y: float) -> None: ...
     def tap_sequence(self, points: Sequence[tuple[float, float]]) -> None: ...
+    def swipe(
+        self,
+        x1: float,
+        y1: float,
+        x2: float,
+        y2: float,
+        duration_ms: int = 300,
+    ) -> None: ...
     def load_deck(self, cards: Sequence[Card]) -> None: ...
     def close(self) -> None: ...
 
@@ -282,11 +306,39 @@ class Bot:
                 return read_at
         return None
 
-    def _click_screen(self, name: ScreenName) -> None:
+    def _click_screen(
+        self, name: ScreenName, state: State | None = None
+    ) -> None:
+        button_name = _SCREEN_BUTTON.get(name)
+        if state is not None and button_name is not None:
+            for button in state.buttons:
+                if button.name == button_name:
+                    self.emulator.click(
+                        button.x * DISPLAY_WIDTH, button.y * DISPLAY_HEIGHT
+                    )
+                    return
         click_xy = Screens.get(name).click_xy
         if click_xy is None:
             raise ValueError(f"{name} screen has no click coordinates")
         self.emulator.click(*click_xy)
+
+    def _try_recover_unknown(self, state: State) -> bool:
+        """When auto_start is on and an UNKNOWN screen shows a safe recovery
+        control (e.g. a popup close button or the Battle nav tab), tap it."""
+        if not self.auto_start or not state.buttons:
+            return False
+        by_name = {b.name: b for b in state.buttons}
+        for name in _RECOVERY_BUTTONS:
+            button = by_name.get(name)
+            if button is not None:
+                self.emulator.click(
+                    button.x * DISPLAY_WIDTH, button.y * DISPLAY_HEIGHT
+                )
+                self._log_and_wait(
+                    f"Tapped {button.name} on the unknown screen", 2
+                )
+                return True
+        return False
 
     def step(self, state: State | None) -> State | None:
 
@@ -307,6 +359,8 @@ class Bot:
         # Wait here, before the end-of-game flags below are cleared, so a
         # flicker through one of these screens can't cause a second tap.
         if new_screen in WAITING_SCREENS:
+            if self._try_recover_unknown(state):
+                return state
             self._log_and_wait(
                 f"Waiting on the {new_screen} screen", SCREEN_POLL_DELAY
             )
@@ -319,7 +373,7 @@ class Bot:
                 or now - self._end_of_game_clicked_at
                 >= END_OF_GAME_RETRY_DELAY
             ):
-                self._click_screen(ScreenName.END_OF_GAME)
+                self._click_screen(ScreenName.END_OF_GAME, state)
                 self._end_of_game_clicked_at = now
                 self._log_and_wait("Clicked END_OF_GAME screen", 2)
             else:
@@ -335,7 +389,7 @@ class Bot:
                 or now - self._bypass_end_of_game_clicked_at
                 >= END_OF_GAME_RETRY_DELAY
             ):
-                self._click_screen(ScreenName.BYPASS_END_OF_GAME)
+                self._click_screen(ScreenName.BYPASS_END_OF_GAME, state)
                 self._bypass_end_of_game_clicked_at = now
                 self._log_and_wait("Clicked BYPASS_END_OF_GAME screen", 2)
             else:
@@ -346,7 +400,7 @@ class Bot:
         self._bypass_end_of_game_clicked_at = None
 
         if self.auto_start and new_screen == ScreenName.LOBBY:
-            self._click_screen(ScreenName.LOBBY)
+            self._click_screen(ScreenName.LOBBY, state)
             self._log_and_wait("Starting game", 2)
             return state
 

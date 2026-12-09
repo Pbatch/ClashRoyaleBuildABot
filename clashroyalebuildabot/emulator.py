@@ -294,7 +294,28 @@ class Emulator:
         sent, without waiting for the taps to finish.
         """
         taps = [f"input tap {round(x)} {round(y)}" for x, y in points]
-        command = " && ".join(taps)
+        self._send_input(" && ".join(taps))
+
+    def swipe(
+        self,
+        x1: float,
+        y1: float,
+        x2: float,
+        y2: float,
+        duration_ms: int = 300,
+    ) -> None:
+        """Swipe from (x1, y1) to (x2, y2) over duration_ms milliseconds, in
+        device display coordinates."""
+        command = (
+            f"input swipe {round(x1)} {round(y1)} "
+            f"{round(x2)} {round(y2)} {duration_ms}"
+        )
+        self._send_input(command)
+
+    def _send_input(self, command: str) -> None:
+        """Send an ``input`` shell command through the long-lived shell,
+        restarting it once if it died, then falling back to a one-off adb
+        call."""
         with self._input_lock:
             if self._closed.is_set():
                 return

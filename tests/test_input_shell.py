@@ -72,6 +72,15 @@ def test_a_card_play_is_one_line(
     assert lines(1) == ["input tap 10 21 && input tap 30 40"]
 
 
+def test_swipe_goes_through_the_shell(
+    emulator: Emulator,
+    shells: Shells,
+) -> None:
+    _, lines = shells
+    emulator.swipe(100.4, 900.6, 100.2, 300.1, duration_ms=250)
+    assert lines(1) == ["input swipe 100 901 100 300 250"]
+
+
 def test_the_shell_is_kept_between_taps(
     emulator: Emulator,
     shells: Shells,

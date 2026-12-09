@@ -36,15 +36,6 @@ ELIXIR_BOX = (100, 630, 360, 641)
 # The elixir written beside the drop.
 ELIXIR_NUMBER_BOX = (100, 618, 132, 646)
 
-# Buttons the ScreenDetector recognises screens by, inside their edges: the
-# word "Battle" on the lobby's Battle button, and the results screen's Play
-# Again and OK buttons. The results screen has a second layout with only an
-# OK button, in the centre.
-LOBBY_BATTLE_BOX = (139, 500, 239, 528)
-RESULTS_PLAY_AGAIN_BOX = (88, 578, 172, 615)
-RESULTS_OK_BOX = (196, 578, 280, 615)
-RESULTS_CENTRE_OK_BOX = (142, 578, 226, 615)
-
 # Each tower's health bar, with the HP written on it and the level badge to
 # its left. Named as in Towers. The bars sit a little higher in some arenas
 # than others, so each box reaches 4 pixels above the bar, where the HP's

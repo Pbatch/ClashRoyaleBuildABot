@@ -14,6 +14,7 @@ from clashroyalebuildabot.detectors.unit_detector import UnitDetector
 from clashroyalebuildabot.detectors.unit_tracker import UnitTracker
 from clashroyalebuildabot.game import ScreenName, State
 from clashroyalebuildabot.game.cards import DECK_SIZE, Card
+from clashroyalebuildabot.game.screens import ButtonDetection
 from clashroyalebuildabot.install import ensure_models
 from clashroyalebuildabot.utils.error_handling import WikifiedError
 
@@ -84,7 +85,8 @@ class StateReader:
                 # Otherwise it's a screen the bot waits through, or the
                 # elixir bar is hidden for a moment mid-battle: keep the
                 # readings in case the battle goes on.
-                return self._state_outside_battle(screen)
+                buttons = getattr(self.screen_detector, "last_buttons", [])
+                return self._state_outside_battle(screen, buttons)
 
             cards, ready = self.card_detector.run(image)
             # Before the units: a standing tower keeps them off its tiles.
@@ -124,7 +126,9 @@ class StateReader:
             opponent_cards=list(self.opponent_deck.cards),
         )
 
-    def _state_outside_battle(self, screen: ScreenName) -> State:
+    def _state_outside_battle(
+        self, screen: ScreenName, buttons: list[ButtonDetection] | None = None
+    ) -> State:
         return State(
             allies=[],
             enemies=[],
@@ -134,6 +138,7 @@ class StateReader:
             cards=[],
             ready=[],
             screen=screen,
+            buttons=list(buttons) if buttons else [],
         )
 
     def record_play(

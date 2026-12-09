@@ -3,18 +3,8 @@ import os
 import numpy as np
 import pytest
 
-from clashroyalebuildabot.constants.screen_hashes import BUTTON_HASHES
-from clashroyalebuildabot.constants.screenshot import (
-    LOBBY_BATTLE_BOX,
-    RESULTS_CENTRE_OK_BOX,
-    RESULTS_OK_BOX,
-    RESULTS_PLAY_AGAIN_BOX,
-    TIMER_BOX,
-)
-from clashroyalebuildabot.detectors.screen_detector import (
-    THUMBNAIL_SIZE,
-    ScreenDetector,
-)
+from clashroyalebuildabot.constants.screenshot import TIMER_BOX
+from clashroyalebuildabot.detectors.screen_detector import ScreenDetector
 from clashroyalebuildabot.game import ScreenName
 from clashroyalebuildabot.utils.image import load
 
@@ -24,6 +14,12 @@ TIMER = os.path.join(TESTS, "data", "numbers", "timer_2_29.png")
 # A real crop of the elixir number and bar, and where it goes.
 ELIXIR = os.path.join(TESTS, "data", "elixir", "elixir_7.png")
 ELIXIR_CROP_BOX = (100, 618, 360, 646)
+
+# Where the test button crops sit in a 368x652 frame.
+LOBBY_BATTLE_BOX = (124, 480, 248, 544)
+RESULTS_PLAY_AGAIN_BOX = (88, 578, 172, 615)
+RESULTS_OK_BOX = (196, 578, 280, 615)
+RESULTS_CENTRE_OK_BOX = (142, 578, 226, 615)
 
 
 def frame(*crops: tuple[str, tuple[int, int, int, int]]) -> np.ndarray:
@@ -134,9 +130,3 @@ def test_a_blue_background_isnt_an_ok_button(detector: ScreenDetector) -> None:
         ("play_again_button", RESULTS_PLAY_AGAIN_BOX),
     )
     assert detector.run(image) == ScreenName.UNKNOWN
-
-
-def test_every_hash_is_a_whole_thumbnail() -> None:
-    width, height = THUMBNAIL_SIZE
-    for value in BUTTON_HASHES.values():
-        assert len(bytes.fromhex(value)) == width * height * 3

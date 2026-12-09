@@ -33,6 +33,13 @@ detected units; screenshot shows the screen itself. Then play.
 
 The battle moves on while you think. Pass a generous max_age to play (or
 leave frame out), or your plays will be refused as stale.
+
+To navigate menus, dismiss popups, or get past an unknown screen, check
+buttons in get_state (which lists detected UI buttons and their normalised
+[0, 1] centres) or inspect screenshot, then use tap or swipe with
+normalised [0, 1] coordinates where (0, 0) is top-left and (1, 1) is
+bottom-right. Both work while the bot is running or paused, regardless of
+bot.policy.
 """
 
 

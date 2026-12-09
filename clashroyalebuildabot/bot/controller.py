@@ -23,6 +23,10 @@ from clashroyalebuildabot.bot.plays import (
 )
 from clashroyalebuildabot.bot.policy import Policy
 from clashroyalebuildabot.config import Config, apply_changes
+from clashroyalebuildabot.constants.device_screen import (
+    DISPLAY_HEIGHT,
+    DISPLAY_WIDTH,
+)
 from clashroyalebuildabot.utils.error_handling import WikifiedError
 
 
@@ -143,6 +147,42 @@ class BotController:
             return "external" if bot.is_external else "builtin"
         with self._config_lock:
             return self.config.bot.policy
+
+    def _running_bot(self) -> Bot:
+        """The running or paused bot, or raise NOT_RUNNING."""
+        with self._lock:
+            bot = self._bot
+            stopping = self._stop_requested
+        if bot is None or stopping:
+            raise PlayRejected(Reason.NOT_RUNNING, "The bot isn't running.")
+        return bot
+
+    def tap(self, x: float, y: float) -> None:
+        """Tap the device screen at normalised coordinates (x, y) in [0, 1],
+        where (0, 0) is top-left and (1, 1) is bottom-right. Works while the
+        bot is running or paused."""
+        bot = self._running_bot()
+        bot.emulator.click(x * DISPLAY_WIDTH, y * DISPLAY_HEIGHT)
+
+    def swipe(
+        self,
+        x1: float,
+        y1: float,
+        x2: float,
+        y2: float,
+        duration_ms: int = 300,
+    ) -> None:
+        """Swipe across the device screen from (x1, y1) to (x2, y2) in
+        normalised [0, 1] coordinates over duration_ms milliseconds. Works
+        while the bot is running or paused."""
+        bot = self._running_bot()
+        bot.emulator.swipe(
+            x1 * DISPLAY_WIDTH,
+            y1 * DISPLAY_HEIGHT,
+            x2 * DISPLAY_WIDTH,
+            y2 * DISPLAY_HEIGHT,
+            duration_ms,
+        )
 
     def submit_play(
         self,

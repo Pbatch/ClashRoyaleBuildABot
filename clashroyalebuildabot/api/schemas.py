@@ -26,7 +26,7 @@ from clashroyalebuildabot.constants.device_screen import (
 )
 from clashroyalebuildabot.game import game_data
 from clashroyalebuildabot.game.cards import Card, Cards
-from clashroyalebuildabot.game.screens import ScreenName
+from clashroyalebuildabot.game.screens import ButtonDetection, ScreenName
 from clashroyalebuildabot.game.state import State
 from clashroyalebuildabot.game.towers import UNKNOWN_LEVEL, Tower
 from clashroyalebuildabot.game.units import Unit, UnitDetection, Units
@@ -192,6 +192,28 @@ _SCREENS: dict[ScreenName, ScreenOut] = {
 }
 
 
+class ButtonOut(BaseModel):
+    # UI button detected on a non-battle screen, in normalised [0, 1]
+    # coordinates matching POST /api/tap.
+    name: str
+    x: float
+    y: float
+    width: float
+    height: float
+    conf: float
+
+    @classmethod
+    def of(cls, button: ButtonDetection) -> "ButtonOut":
+        return cls(
+            name=button.name,
+            x=button.x,
+            y=button.y,
+            width=button.width,
+            height=button.height,
+            conf=button.conf,
+        )
+
+
 class StateOut(BaseModel):
     # Counts up for the life of the process. Pass it to POST /api/play so a
     # play decided on an old frame is refused.
@@ -205,6 +227,9 @@ class StateOut(BaseModel):
     # A card the bot tapped that the screen doesn't show played yet. No
     # other card can be played until it does, or about a second passes.
     pending_play: PendingPlayOut | None
+    # UI buttons detected outside a battle, with normalised [0, 1] tap
+    # coordinates. Empty during a battle.
+    buttons: list[ButtonOut] = Field(default_factory=list)
 
     @classmethod
     def of(cls, observation: Observation) -> "StateOut":
@@ -223,6 +248,7 @@ class StateOut(BaseModel):
                 if pending is not None
                 else None
             ),
+            buttons=[ButtonOut.of(b) for b in state.buttons],
         )
 
 
@@ -297,6 +323,36 @@ class RejectionOut(BaseModel):
     # not_ready, not_enough_elixir, bad_tile.
     reason: Reason
     message: str
+
+
+class TapIn(BaseModel):
+    # Normalised screen coordinates, 0-1: (0, 0) is top-left, (1, 1) is
+    # bottom-right. Invariant to the screenshot's resolution.
+    x: float = Field(ge=0.0, le=1.0)
+    y: float = Field(ge=0.0, le=1.0)
+
+
+class TapOut(BaseModel):
+    x: float
+    y: float
+
+
+class SwipeIn(BaseModel):
+    # Normalised start and end coordinates, 0-1: (0, 0) is top-left,
+    # (1, 1) is bottom-right.
+    x1: float = Field(ge=0.0, le=1.0)
+    y1: float = Field(ge=0.0, le=1.0)
+    x2: float = Field(ge=0.0, le=1.0)
+    y2: float = Field(ge=0.0, le=1.0)
+    duration_ms: int = Field(default=300, ge=50, le=5000)
+
+
+class SwipeOut(BaseModel):
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+    duration_ms: int
 
 
 class TowerPlaceOut(BaseModel):

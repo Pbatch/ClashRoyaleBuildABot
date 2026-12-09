@@ -3,6 +3,7 @@ import pytest
 import clashroyalebuildabot.bot.bot as bot_module
 from clashroyalebuildabot.bot.bot import END_OF_GAME_RETRY_DELAY, Bot
 from clashroyalebuildabot.game import ScreenName, Screens
+from clashroyalebuildabot.game.screens import ButtonDetection
 from clashroyalebuildabot.game.state import State
 from tests.conftest import make_state
 from tests.test_bot_lifecycle import make_bot as make_test_bot
@@ -102,6 +103,33 @@ def test_taps_ok_once_even_if_the_screen_flickers(
     ):
         show(bot, monkeypatch, screen)
     assert record.taps == [Screens.get(ScreenName.END_OF_GAME).click_xy]
+
+
+def test_taps_detected_button_coordinates_when_available(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bot, record = make_bot(monkeypatch, auto_start=True)
+    state = make_state(screen=ScreenName.LOBBY)
+    state.buttons = [ButtonDetection("battle", 0.5, 0.75, 0.35, 0.08, 0.95)]
+    monkeypatch.setattr(bot, "compute_state", lambda: state)
+    bot.step(None)
+    assert record.taps == [(360.0, 960.0)]
+
+
+def test_recovers_from_unknown_screen_when_auto_start_is_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bot, record = make_bot(monkeypatch, auto_start=True)
+    state = make_state(screen=ScreenName.UNKNOWN)
+    state.buttons = [
+        ButtonDetection("battle_tab", 0.5, 0.95, 0.2, 0.09, 0.93),
+        ButtonDetection("close_x", 0.9, 0.1, 0.08, 0.05, 0.91),
+    ]
+    monkeypatch.setattr(bot, "compute_state", lambda: state)
+    bot.step(None)
+    # close_x has higher recovery priority than battle_tab
+    assert record.taps == [(648.0, 128.0)]
+    assert record.waits == ["Tapped close_x on the unknown screen"]
 
 
 def test_end_of_game_waits_then_retries_if_stuck(
